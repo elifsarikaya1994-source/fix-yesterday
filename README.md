@@ -28,7 +28,11 @@ The prototype lets them fix yesterday on the web or on the phone, see what will 
 
 ## Assumptions
 
-The persona, the scenario and the reasons a new user might leave on day two are assumptions, not research. The persona, eight hypotheses, how I'd test each one and what I'd test first are in [docs/assumptions.md](docs/assumptions.md).
+The persona, the scenario and the reasons a new user might leave on day two are assumptions, not research. More in three pages:
+
+- [Persona](docs/personas.md)
+- [Hypotheses and test methods](docs/hypotheses.md): eight hypotheses, how I'd test each one, and what I'd test first
+- [Assumptions](docs/assumptions.md): the one the design rests on, and the ones about the scenario
 
 ## Out of scope
 
