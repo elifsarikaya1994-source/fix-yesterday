@@ -1,10 +1,10 @@
 import { useContext, useEffect, useRef } from 'react'
 import { PhoneLogs } from '../phoneLogs'
-import { Badge, Flex, Text } from '@radix-ui/themes'
+import { Badge, Flex, Text, Tooltip } from '@radix-ui/themes'
 import { CalendarIcon, CheckCircledIcon, DesktopIcon, ExclamationTriangleIcon, Link2Icon, MobileIcon } from '@radix-ui/react-icons'
 import { clock, colorOf, gapEnd, gapRange, dur, isOpen, logLabel, openCount, projectLabel, projectOf, when } from '../model'
 import type { Fixes, IssueId, Plan, PlanEdit, PlanEdits } from '../model'
-import { DAY, YESTERDAY, dayNum, dayTotal, piecesOn, relative, weekday } from '../week'
+import { DAY, TODAY, YESTERDAY, dayNum, dayTotal, piecesOn, relative, weekday } from '../week'
 import type { Piece } from '../week'
 import { IssuePopover } from './IssuePopover'
 import { EntryPopover } from './EntryPopover'
@@ -50,6 +50,13 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, pl
   const pop = { fixes, now, onApply, onUndo }
   const open = openCount(fixes)
   const { logs: extra, linkedPlan } = useContext(PhoneLogs)
+  // A day is flagged when something on it needs a look. The overnight timer keeps counting into today, so today is flagged too.
+  const flagOf = (d: number) =>
+    d === YESTERDAY && open > 0
+      ? `${open} thing${open > 1 ? 's' : ''} to fix on this day. They're in the panel on the right.`
+      : d === TODAY && isOpen('timer', fixes)
+        ? "Yesterday's timer is still counting into today. Stop it in the panel on the right."
+        : null
 
   const logBlock = (d: number, p: Piece, lane: number, laneCount: number) => {
     const w = 100 / laneCount
@@ -87,16 +94,18 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, pl
         <span />
         {days.map((d) => (
           <div key={d} className={d === YESTERDAY ? 'day-head focus' : 'day-head'}>
+            {flagOf(d) && (
+              <Tooltip content={flagOf(d)}>
+                <span className="day-flag" tabIndex={0} aria-label={flagOf(d) ?? undefined}><ExclamationTriangleIcon aria-hidden /></span>
+              </Tooltip>
+            )}
             <Flex align="baseline" gap="1">
               <Text size="5" weight="bold">{dayNum(d)}</Text>
               <Text size="1" color="gray">{weekday(d)}</Text>
             </Flex>
             <Flex align="center" gap="1" wrap="wrap">
               {relative(d) && <Text size="1" weight="medium">{relative(d)}</Text>}
-              {dayTotal(d, fixes, now, extra) > 0 && <Text size="1" color={d === YESTERDAY && open ? 'amber' : 'gray'}>{dur(dayTotal(d, fixes, now, extra))}</Text>}
-              {d === YESTERDAY && open > 0 && (
-                <Badge size="1" color="amber" variant="soft"><ExclamationTriangleIcon aria-hidden /> {open}</Badge>
-              )}
+              {dayTotal(d, fixes, now, extra) > 0 && <Text size="1" color={flagOf(d) ? 'amber' : 'gray'}>{dur(dayTotal(d, fixes, now, extra))}</Text>}
             </Flex>
           </div>
         ))}

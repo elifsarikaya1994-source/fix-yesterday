@@ -2,9 +2,9 @@ import { useContext } from 'react'
 import { PhoneLogs } from '../phoneLogs'
 import { Flex, Table, Text } from '@radix-ui/themes'
 import { ExclamationTriangleIcon } from '@radix-ui/react-icons'
-import { MAIN, PROJECTS, dur, openCount, projectLabel } from '../model'
+import { MAIN, PROJECTS, dur, isOpen, openCount, projectLabel } from '../model'
 import type { Fixes, Log } from '../model'
-import { YESTERDAY, dayNum, piecesOn, relative, weekday } from '../week'
+import { TODAY, YESTERDAY, dayNum, piecesOn, relative, weekday } from '../week'
 
 type Props = { fixes: Fixes; now: number; days: number[] }
 
@@ -20,7 +20,7 @@ export function Timesheet({ fixes, now, days }: Props) {
   keys.sort((a, b) => (a === 'none' ? 1 : b === 'none' ? -1 : 0))
 
   const cell = (d: number, t: number) =>
-    t === 0 ? <Text color="gray">–</Text> : d === YESTERDAY && open ? (
+    t === 0 ? <Text color="gray">–</Text> : (d === YESTERDAY && open) || (d === TODAY && isOpen('timer', fixes)) ? (
       <Flex align="center" justify="end" gap="1" title="This day needs a look"><ExclamationTriangleIcon color="var(--amber-10)" aria-label="Needs a look" /><Text color="amber" weight="medium">{dur(t)}</Text></Flex>
     ) : <Text>{dur(t)}</Text>
 
