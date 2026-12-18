@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { EditLog } from '../phoneLogs'
 import type { ReactElement } from 'react'
 import { Badge, Box, Button, Flex, Heading, IconButton, Popover, Separator, Text, TextField, Tooltip } from '@radix-ui/themes'
 import {
@@ -89,6 +90,7 @@ export function AiMenu({ plan, fixes, now }: { plan: Plan; fixes: Fixes; now: nu
 }
 
 export function EntryPopover(p: Props) {
+  const editLog = useContext(EditLog)
   const editPlan = (e: PlanEdit) => (p.plan?.ids ?? (p.plan ? [p.plan.id] : [])).forEach((id) => p.onPlanEdit?.(id, e))
   const isPlan = !!p.plan
   const start = isPlan ? p.plan!.start : p.log!.start
@@ -127,6 +129,9 @@ export function EntryPopover(p: Props) {
               <>
                 <EntryFields label={logLabel(p.log!)} task={p.log!.task} at={990} now={p.now} onPick={(l, t) => p.onApply('project', fixFor(l, t))} onRemove={() => p.onUndo('project')} />
               </>
+            ) : !isPlan && !running ? (
+              <EntryFields label={logLabel(p.log!)} task={p.log!.task} at={start} now={p.now}
+                onPick={(l, t) => editLog(p.log!.id, { label: l, task: t })} onRemove={() => editLog(p.log!.id, { label: null })} />
             ) : !isPlan && p.log!.otherProject ? (
               <><ProjectChip label={p.log!.otherProject} />{projectOf(p.log!.otherProject)?.client && <Chip icon={<PersonIcon aria-hidden />}>{projectOf(p.log!.otherProject)!.client}</Chip>}</>
             ) : noProject ? (

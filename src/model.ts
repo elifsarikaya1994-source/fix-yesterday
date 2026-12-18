@@ -83,9 +83,12 @@ export type Fixes = {
   project: ProjectFix | null
   overlap: OverlapFix | null
   gap: GapFix | null
+  // Project changes made on a single log, by its id; they travel with the fixes to the phone
+  edits?: Record<string, LogEdit>
 }
+export type LogEdit = { label: string | null; task?: string }
 
-export type IssueId = keyof Fixes
+export type IssueId = Exclude<keyof Fixes, 'edits'>
 export const ISSUE_ORDER: IssueId[] = ['timer', 'project', 'overlap', 'gap']
 
 export const EMPTY: Fixes = { timer: null, project: null, overlap: null, gap: null }
@@ -136,6 +139,14 @@ export function deriveLogs(f: Fixes): Log[] {
   if (t && f.project?.kind === 'other') t.otherProject = f.project.label
   else if (t && f.project?.kind !== 'plan') t.noProject = true
   if (t && f.project && f.project.kind !== 'none') t.task = f.project.task
+
+  for (const l of logs) {
+    const e = l.id !== 't' ? f.edits?.[l.id] : undefined
+    if (!e) continue
+    l.noProject = e.label === null || undefined
+    l.otherProject = e.label && e.label !== MAIN ? e.label : undefined
+    l.task = e.task
+  }
 
   return logs.sort((a, b) => a.start - b.start)
 }

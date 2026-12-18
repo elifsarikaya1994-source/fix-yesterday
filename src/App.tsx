@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Flex, SegmentedControl, Text } from '@radix-ui/themes'
 import { DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
 import { EMPTY, ISSUE_ORDER, NOW, derivePlans, describeFix, phoneLog } from './model'
-import type { Done, Fixes, Fresh, IssueId, PlanEdit, PlanEdits } from './model'
-import { PhoneLogs } from './phoneLogs'
+import type { Done, Fixes, Fresh, IssueId, LogEdit, PlanEdit, PlanEdits } from './model'
+import { EditLog, PhoneLogs } from './phoneLogs'
 import { WebApp } from './components/WebApp'
 import { Phone } from './components/Phone'
 import { Start } from './components/Start'
@@ -80,6 +80,7 @@ export default function App() {
   }
 
   const apply = (id: IssueId, fix: Fixes[IssueId]) => setFixes((f) => ({ ...f, [id]: fix }))
+  const editLog = (id: string, e: LogEdit) => setFixes((f) => ({ ...f, edits: { ...f.edits, [id]: e } }))
   const undo = (id: IssueId) => setFixes((f) => ({ ...f, [id]: null }))
   // The panel sends what each card currently shows, so Apply all respects choices made there
   const applyAll = (target: Fixes) => setFixes(target)
@@ -101,6 +102,7 @@ export default function App() {
   return (
     <TagsContext.Provider value={{ tags, toggle: toggleTag }}>
     <PhoneLogs.Provider value={phoneLogs}>
+    <EditLog.Provider value={editLog}>
     <div className="shell">
       <header className="topbar">
         <Flex align="center" gap="3" className="topbar-left">
@@ -173,6 +175,7 @@ export default function App() {
         </main>
       )}
     </div>
+    </EditLog.Provider>
     </PhoneLogs.Provider>
     </TagsContext.Provider>
   )

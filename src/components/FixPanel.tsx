@@ -48,7 +48,7 @@ export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onAppl
   // Each open card counts as what it shows now; a card with nothing valid falls back to the suggestion
   // A skipped card stays open: Apply all leaves it as it is
   const pickFix = <K extends IssueId>(k: K): Fixes[K] => (fixes[k] ?? (drafts[k] === 'skip' ? null : drafts[k] ?? SUGGESTED[k])) as Fixes[K]
-  const merged: Fixes = { timer: pickFix('timer'), project: pickFix('project'), overlap: pickFix('overlap'), gap: pickFix('gap') }
+  const merged: Fixes = { ...fixes, timer: pickFix('timer'), project: pickFix('project'), overlap: pickFix('overlap'), gap: pickFix('gap') }
   const after = total(deriveLogs(merged), now)
   const issues = activeIssues(fixes)
   const openIds = activeIssues(merged).filter((k) => fixes[k] === null)
