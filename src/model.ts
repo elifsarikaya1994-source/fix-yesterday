@@ -197,7 +197,7 @@ export function describeFix(id: IssueId, f: Fixes): string {
   }
   const g = f.gap
   if (!g) return ''
-  if (g.kind === 'plan') return 'Added 14:30–16:30'
+  if (g.kind === 'plan') return `Added 14:30–16:30 to ${MAIN}`
   if (g.kind === 'custom') return `Added ${clock(g.start)}–${clock(g.end)}`
   return 'Left empty'
 }

@@ -4,7 +4,7 @@ import { Badge, Button, Flex, RadioGroup, Select, Text, TextField, Tooltip } fro
 import { CalendarIcon, CheckCircledIcon, DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
 import { ProjectPicker } from './ProjectPicker'
 import { Wheel } from './Wheel'
-import { CLIENT, NOW, PLANS, dayOption, fixFor, describeFix, parseClock, when } from '../model'
+import { CLIENT, NOW, PLANS, PROJECT, dayOption, fixFor, describeFix, parseClock, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 
 type Props = {
@@ -123,7 +123,7 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel }: Props) {
       { value: 'keep', label: 'Keep both as they are' },
     ],
     gap: [
-      { value: 'plan', label: 'Add 14:30–16:30', suggested: true, tag: planTag },
+      { value: 'plan', label: `Add 14:30–16:30 to ${PROJECT}`, suggested: true },
       { value: 'custom', label: 'Add part of it' },
       { value: 'empty', label: "Leave it empty, I wasn't working" },
     ],
@@ -136,7 +136,7 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel }: Props) {
           <RadioGroup.Item key={o.value} value={o.value}>
             <Flex gap="2" align="center" className="option-row">
               <Text size="2" className="option-label">{o.label}</Text>
-              {o.suggested && !noTags && <Tooltip content={o.tag}><Badge size="1" variant="soft" className="option-tag">{o.tag}</Badge></Tooltip>}
+              {o.suggested && o.tag && !noTags && <Tooltip content={o.tag}><Badge size="1" variant="soft" className="option-tag">{o.tag}</Badge></Tooltip>}
             </Flex>
           </RadioGroup.Item>
         ))}

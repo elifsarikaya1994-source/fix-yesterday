@@ -293,3 +293,4 @@ button.chip:not(.outline) { background: var(--accent-3); color: var(--accent-12)
 .wheel-nudge { white-space: nowrap; padding: 0 4px; }
 .wheel-col { scroll-padding-top: 68px; }
 .stop-row > .rt-SelectTrigger { flex: 1 1 auto; min-width: 0; } .stop-row > .rt-TextFieldRoot { flex: 0 0 auto; width: 104px; }
+.option-label { white-space: normal; }
