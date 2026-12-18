@@ -268,3 +268,7 @@ button.chip:not(.outline) { background: var(--accent-3); color: var(--accent-12)
 .picker-pop { max-height: min(70vh, var(--radix-popover-content-available-height)); overflow-y: auto; }
 .ph-sheet .pchip { flex: 1 1 100%; } .ph-sheet .pchip-main { flex: 1 1 auto; }
 .pchip-main > span:not(.pchip-task) { flex-shrink: 0; } .pchip-task { min-width: 0; }
+
+/* Tags and billable, same chip family as the project */
+.tchip { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; border-radius: var(--radius-3); font-size: 13px; color: var(--crimson-11); background: var(--crimson-3); }
+.chip.billable { background: var(--grass-3); color: var(--grass-11); }

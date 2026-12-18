@@ -15,6 +15,7 @@ import {
   UpdateIcon,
 } from '@radix-ui/react-icons'
 import { ProjectField } from './ProjectChip'
+import { EntryFields } from './EntryFields'
 import { deriveLogs, fixFor, logLabel, activeIssues, describeFix, openCount, stopwatch, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { Calendar } from './Calendar'
@@ -102,10 +103,15 @@ const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
   <Popover.Trigger>
     <Button size="2" color="amber" variant="solid" className="review-btn"><ExclamationTriangleIcon aria-hidden /> Review</Button>
   </Popover.Trigger>
-  <Popover.Content width="340px" align="start">
+  <Popover.Content width="380px" align="start" className="entry-pop">
     <Flex direction="column" gap="2">
       <Heading size="3">{ISSUE_COPY.timer.title}</Heading>
       <Text size="2" color="gray">{ISSUE_COPY.timer.body(p.now)}</Text>
+      {tlog && (
+        <Flex gap="2" wrap="wrap" my="1">
+          <EntryFields label={logLabel(tlog)} task={tlog.task} at={990} now={p.now} onPick={(l, t) => { p.onApply('project', fixFor(l, t)); setLastFix(['project']); setClosed(false) }} onRemove={() => undo('project')} />
+        </Flex>
+      )}
       <IssueFix id="timer" fixes={p.fixes} onApply={apply} onUndo={undo} />
     </Flex>
   </Popover.Content>

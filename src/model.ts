@@ -49,6 +49,12 @@ export function dayLabel(m: number, now: number = NOW) {
   d.setDate(d.getDate() + day)
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 }
+// Day picker options: "Yesterday · Thu 17 Dec", "Today · Fri 18 Dec", older days as the date only
+export function dayOption(m: number, now: number = NOW) {
+  const rel = dayLabel(m, now)
+  const date = fullDate(m)
+  return rel === date ? date : `${rel} · ${date}`
+}
 export const when = (m: number, now: number = NOW) => `${dayLabel(m, now)}, ${clock(m)}`
 export function fullDate(m: number) {
   const d = new Date(DAY0)

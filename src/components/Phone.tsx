@@ -19,6 +19,7 @@ import {
 } from '@radix-ui/react-icons'
 import { ProjectPicker } from './ProjectPicker'
 import { ProjectChip } from './ProjectChip'
+import { TagsField } from './EntryFields'
 import { CLIENT, PLANS, fixFor, logLabel, PROJECTS, projectLabel, allFixed, clock, deriveLogs, dur, duration, isOpen, openCount, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { Summary } from './Summary'
@@ -266,7 +267,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
                 ) : (
                   <button className="chip dashed" onClick={() => setPicker((v) => !v)}>+ Project or task</button>
                 )}
-                <span className="chip outline"># Add tags</span>
+                {sheet === 'overnight' ? <TagsField /> : <span className="chip dashed"># Add tags</span>}
                 {sheet === 'overnight' ? (
                   <span className={hasProject ? 'chip' : 'chip outline'}>$ {hasProject ? 'Billable' : 'Make billable'}</span>
                 ) : (

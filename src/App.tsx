@@ -6,6 +6,7 @@ import type { Fixes, IssueId } from './model'
 import { WebApp } from './components/WebApp'
 import { Phone } from './components/Phone'
 import { Start } from './components/Start'
+import { TagsContext } from './tags'
 
 const SYNC_DELAY = 1200
 
@@ -29,6 +30,8 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [synced, setSynced] = useState(false)
   const [remind, setRemind] = useState(false)
+  const [tags, setTags] = useState<string[]>([])
+  const toggleTag = (t: string) => setTags((ts) => (ts.includes(t) ? ts.filter((x) => x !== t) : [...ts, t]))
   const [seconds, setSeconds] = useState(0)
   const phoneRef = useRef(phoneFixes)
   const quietSync = useRef(false)
@@ -73,12 +76,14 @@ export default function App() {
     quietSync.current = true
     setFixes(EMPTY)
     setRemind(false)
+    setTags([])
     setNotice('')
     setSynced(false)
     setDevice(null)
   }
 
   return (
+    <TagsContext.Provider value={{ tags, toggle: toggleTag }}>
     <div className="shell">
       <header className="topbar">
         <Flex align="center" gap="3" className="topbar-left">
@@ -144,5 +149,6 @@ export default function App() {
         </main>
       )}
     </div>
+    </TagsContext.Provider>
   )
 }

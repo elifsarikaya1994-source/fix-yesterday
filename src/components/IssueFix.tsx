@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Badge, Button, Flex, RadioGroup, Select, Text, TextField } from '@radix-ui/themes'
 import { CalendarIcon, CheckCircledIcon, DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
 import { ProjectPicker } from './ProjectPicker'
-import { CLIENT, NOW, PLANS, dayLabel, fixFor, describeFix, parseClock, when } from '../model'
+import { CLIENT, NOW, PLANS, dayOption, fixFor, describeFix, parseClock, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 
 type Props = {
@@ -144,7 +144,7 @@ export function IssueFix({ id, fixes, onApply, onUndo }: Props) {
 <Select.Root size="2" value={endDay} onValueChange={(v) => { setEndDay(v); setError('') }}>
   <Select.Trigger aria-label="Day" />
   <Select.Content position="popper">
-    {timerDays.map((d) => <Select.Item key={d} value={String(d)}>{dayLabel(d * 1440)}</Select.Item>)}
+    {timerDays.map((d) => <Select.Item key={d} value={String(d)}>{dayOption(d * 1440)}</Select.Item>)}
   </Select.Content>
 </Select.Root>
 <TextField.Root id="timer-end" type="time" size="2" value={endTime}

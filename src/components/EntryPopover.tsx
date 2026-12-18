@@ -11,7 +11,7 @@ import {
   PersonIcon,
 } from '@radix-ui/react-icons'
 import { CLIENT, PROJECT, clock, deriveLogs, dur, fixFor, fullDate, logLabel, when } from '../model'
-import { ProjectField } from './ProjectChip'
+import { EntryFields } from './EntryFields'
 import type { Fixes, IssueId, Log, Plan } from '../model'
 import { ISSUE_COPY, IssueFix } from './IssueFix'
 
@@ -73,8 +73,7 @@ export function EntryPopover(p: Props) {
           <Flex gap="2" wrap="wrap">
             {!isPlan && p.log!.id === 't' ? (
               <>
-                <ProjectField label={logLabel(p.log!)} task={p.log!.task} at={990} now={p.now} onPick={(l, t) => p.onApply('project', fixFor(l, t))} onRemove={() => p.onUndo('project')} />
-                {!noProject && <Chip>$ Billable</Chip>}
+                <EntryFields label={logLabel(p.log!)} task={p.log!.task} at={990} now={p.now} onPick={(l, t) => p.onApply('project', fixFor(l, t))} onRemove={() => p.onUndo('project')} />
               </>
             ) : !isPlan && p.log!.otherProject ? (
               <Chip icon={<LayersIcon aria-hidden />}>{p.log!.otherProject}</Chip>
