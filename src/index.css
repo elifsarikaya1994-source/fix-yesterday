@@ -75,3 +75,7 @@ body { background: var(--gray-2); overflow: hidden; }
 .start-card { all: unset; cursor: pointer; border-radius: var(--radius-5); display: block; }
 .start-card:hover .rt-Card { box-shadow: 0 0 0 2px var(--accent-8); }
 .start-card:focus-visible { outline: 2px solid var(--accent-9); outline-offset: 3px; }
+.web-cal { padding-top: 0; }
+.cal-top { position: sticky; top: 0; z-index: 5; background: var(--gray-2); padding: 16px 0 8px; }
+.cal-cols { display: grid; grid-template-columns: 44px 1fr 1.5fr; column-gap: 8px; }
+.cal { padding-top: 8px; }

@@ -58,7 +58,7 @@ export function WebApp(p: Props) {
               <Flex align="center" gap="1">
                 <MobileIcon aria-hidden /> <Text size="2" color="gray">Started on iPhone, yesterday 16:30</Text>
               </Flex>
-              <Text size="4" weight="bold" className="mono timer-clock">{stopwatch(p.now - 990)}</Text>
+              <Flex align="baseline" gap="2" className="timer-clock"><Text size="2" color="gray">Running for</Text><Text size="4" weight="bold" className="mono">{stopwatch(p.now - 990)}</Text></Flex>
             </Flex>
           ) : (
             <Flex align="center" gap="2" className="timerbar-inner">

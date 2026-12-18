@@ -93,12 +93,13 @@ export function dur(m: number) {
   return `${h}h ${String(r).padStart(2, '0')}m`
 }
 
+// A running duration, written so it can't be read as a time of day.
 export function stopwatch(minutes: number) {
   const s = Math.floor(minutes * 60)
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
   const sec = s % 60
-  return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+  return `${h}h ${String(m).padStart(2, '0')}m ${String(sec).padStart(2, '0')}s`
 }
 
 export function parseClock(v: string): number | null {

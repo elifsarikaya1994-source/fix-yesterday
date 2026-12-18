@@ -54,6 +54,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onSwitchT
                   <span className="dot" aria-hidden />
                   <Text size="1" weight="medium">{CLIENT} · {PROJECT}</Text>
                 </Flex>
+                <Text size="1" color="gray">Running for</Text>
                 <Text size="6" weight="bold" className="mono">{stopwatch(now - running.start)}</Text>
                 <Text size="1" color="gray">Started 16:30 yesterday on this phone</Text>
               </Flex>

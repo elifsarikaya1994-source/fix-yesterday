@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Badge, Box, Flex, Heading, Popover, Text } from '@radix-ui/themes'
 import { DesktopIcon, ExclamationTriangleIcon, MobileIcon } from '@radix-ui/react-icons'
@@ -5,8 +6,8 @@ import { PLANS, clock, deriveLogs, dur, duration } from '../model'
 import type { Fixes, IssueId, Log } from '../model'
 import { ISSUE_COPY, IssueFix } from './IssueFix'
 
-const START = 12 * 60
-const END = 18 * 60
+const START = 8 * 60
+const END = 24 * 60
 const PX = 1.15
 const y = (m: number) => (Math.max(START, Math.min(END, m)) - START) * PX
 
@@ -34,6 +35,14 @@ export function Calendar({ fixes, now, onApply, onUndo }: Props) {
   const logs = deriveLogs(fixes)
   const laneOf = lanes(logs)
   const laneCount = Math.max(1, ...laneOf.map((l) => l + 1))
+  const anchor = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const a = anchor.current
+    let sc = a?.parentElement ?? null
+    while (sc && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement
+    if (!a || !sc) return
+    sc.scrollTop += a.getBoundingClientRect().top - sc.getBoundingClientRect().top - 24
+  }, [])
   const hours = Array.from({ length: (END - START) / 60 + 1 }, (_, i) => START + i * 60)
 
   const flag = (id: IssueId, top: number, height: number, label: ReactNode, extra = '') => (
@@ -55,7 +64,8 @@ export function Calendar({ fixes, now, onApply, onUndo }: Props) {
 
   return (
     <Box>
-      <Flex justify="between" align="center" mb="3" wrap="wrap" gap="2">
+      <div className="cal-top">
+      <Flex justify="between" align="center" mb="2" wrap="wrap" gap="2">
         <Heading size="4">Yesterday · Thu 17 Dec</Heading>
         <Flex gap="3" align="center">
           <span className="legend planned" /> <Text size="1" color="gray">Planned</Text>
@@ -64,10 +74,14 @@ export function Calendar({ fixes, now, onApply, onUndo }: Props) {
         </Flex>
       </Flex>
 
+      <div className="cal-cols">
+        <span />
+        <Text size="1" color="gray">Planned</Text>
+        <Text size="1" color="gray">Logged</Text>
+      </div>
+      </div>
+
       <div className="cal">
-        <div className="cal-head" />
-        <Text size="1" color="gray" className="cal-head">Planned</Text>
-        <Text size="1" color="gray" className="cal-head">Logged</Text>
 
         <div className="cal-axis" style={{ height: y(END) }}>
           {hours.map((h) => (
@@ -86,6 +100,7 @@ export function Calendar({ fixes, now, onApply, onUndo }: Props) {
         </div>
 
         <div className="cal-lane" style={{ height: y(END) }}>
+          <div ref={anchor} style={{ position: 'absolute', top: y(12 * 60) }} aria-hidden />
           {hours.map((h) => <div key={h} className="hline" style={{ top: y(h) }} />)}
           {logs.map((l, i) => {
             const running = l.end === null
@@ -109,7 +124,7 @@ export function Calendar({ fixes, now, onApply, onUndo }: Props) {
                   <Popover.Trigger>
                     <button className="block log running" style={style} aria-label="Timer still running. Review this">
                       {body}
-                      <span className="continues">continues to now ↓</span>
+                      <span className="continues">continues into today ↓</span>
                     </button>
                   </Popover.Trigger>
                   <Popover.Content width="340px">
