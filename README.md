@@ -28,7 +28,7 @@ The prototype lets them fix yesterday on the web or on the phone, see what will 
 
 ## Assumptions
 
-The persona, the scenario and the reasons a new user might leave on day two are assumptions, not research. The first test would run this day-two scenario with a handful of new freelancers.
+The persona, the scenario and the reasons a new user might leave on day two are assumptions, not research. The persona, eight hypotheses, how I'd test each one and what I'd test first are in [docs/assumptions.md](docs/assumptions.md).
 
 ## Out of scope
 
