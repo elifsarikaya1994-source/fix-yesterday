@@ -96,10 +96,10 @@ export function Calendar({ fixes, now, onApply, onUndo }: Props) {
             const body = (
               <>
                 <Flex align="center" gap="1">
-                  {l.source === 'web' ? <DesktopIcon /> : <MobileIcon />}
+                  {l.source === 'web' ? <DesktopIcon aria-hidden /> : <MobileIcon aria-hidden />}
                   <Text size="1" weight="medium">{running ? 'Running' : `${clock(l.start)}–${clock(l.end!)}`}</Text>
                 </Flex>
-                <Text size="1">{running ? `since 16:30 · ${dur(now - l.start)}` : dur(duration(l, now))}</Text>
+                <Text size="1">{running ? `since 16:30 · ${dur(now - l.start)}` : dur(duration(l, now))} · {l.source === 'web' ? 'Web' : 'iPhone'}</Text>
                 {l.note && <Badge size="1" variant="surface" color="grass">{l.note}</Badge>}
               </>
             )

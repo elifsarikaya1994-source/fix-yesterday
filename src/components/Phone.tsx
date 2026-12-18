@@ -67,9 +67,9 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind }: Props) 
               <Box>
                 <Text as="div" size="1" weight="medium">{CLIENT}</Text>
                 <Flex align="center" gap="1">
-                  {l.source === 'web' ? <DesktopIcon width={11} /> : <MobileIcon width={11} />}
+                  {l.source === 'web' ? <DesktopIcon width={11} aria-hidden /> : <MobileIcon width={11} aria-hidden />}
                   <Text size="1" color="gray">
-                    {clock(l.start)}–{l.end === null ? 'now' : clock(l.end)}
+                    {clock(l.start)}–{l.end === null ? 'now' : clock(l.end)} · {l.source === 'web' ? 'Web' : 'iPhone'}
                   </Text>
                   {l.note && <Badge size="1" color="grass" variant="soft">{l.note}</Badge>}
                 </Flex>
