@@ -7,14 +7,7 @@ export function Start({ onPick }: Props) {
   return (
     <main className="start">
       <Flex direction="column" gap="5" className="start-inner">
-        <Flex direction="column" gap="2">
-          <Heading size="7">Yesterday doesn't add up</Heading>
-          <Text size="3" color="gray">
-            You signed up yesterday to bill a client by the hour. You planned the afternoon, started a timer on
-            your phone on the way to a call, and forgot it. It's Friday, 09:12.
-          </Text>
-        </Flex>
-        <Text size="3" weight="medium">Where do you want to start?</Text>
+        <Heading size="7">Which prototype do you want to start with?</Heading>
         <div className="start-cards">
           <button className="start-card" onClick={() => onPick('web')}>
             <Card size="3">
@@ -24,7 +17,7 @@ export function Start({ onPick }: Props) {
                   <Heading size="5">Web</Heading>
                   <Badge variant="soft">Start here</Badge>
                 </Flex>
-                <Text size="2" color="gray">Open your laptop and fix yesterday.</Text>
+                <Text size="2" color="gray">The laptop, where yesterday gets fixed.</Text>
               </Flex>
             </Card>
           </button>
@@ -35,12 +28,21 @@ export function Start({ onPick }: Props) {
                   <MobileIcon width={22} height={22} aria-hidden />
                   <Heading size="5">Phone</Heading>
                 </Flex>
-                <Text size="2" color="gray">See what your phone shows this morning.</Text>
+                <Text size="2" color="gray">The phone, where the timer was started.</Text>
               </Flex>
             </Card>
           </button>
         </div>
-        <Text size="1" color="gray">You can switch between web and phone at any time at the top. Prototype with fake data.</Text>
+        <Text size="2" color="gray">You can switch between them at any time at the top.</Text>
+        <Card size="2" variant="surface">
+          <Flex direction="column" gap="1">
+            <Text size="2" weight="medium">The scenario</Text>
+            <Text size="2" color="gray">
+              A freelancer signed up yesterday to bill a client by the hour. They planned the afternoon, started a
+              timer on their phone on the way to a call, and forgot it. It's Friday, 09:12. Fake data throughout.
+            </Text>
+          </Flex>
+        </Card>
       </Flex>
     </main>
   )
