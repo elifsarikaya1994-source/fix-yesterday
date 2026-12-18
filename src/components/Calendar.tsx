@@ -1,152 +1,136 @@
 import { useEffect, useRef } from 'react'
-import type { ReactNode } from 'react'
-import { Badge, Box, Flex, Heading, Popover, Text } from '@radix-ui/themes'
+import { Badge, Flex, Text } from '@radix-ui/themes'
 import { DesktopIcon, ExclamationTriangleIcon, MobileIcon } from '@radix-ui/react-icons'
-import { PLANS, clock, deriveLogs, dur, duration } from '../model'
-import type { Fixes, IssueId, Log } from '../model'
-import { ISSUE_COPY, IssueFix } from './IssueFix'
+import { PLANS, clock, dur, openCount } from '../model'
+import type { Fixes, IssueId } from '../model'
+import { DAY, YESTERDAY, dayNum, dayTotal, piecesOn, relative, weekday } from '../week'
+import type { Piece } from '../week'
+import { IssuePopover } from './IssuePopover'
 
-const START = 8 * 60
-const END = 24 * 60
-const PX = 1.15
-const y = (m: number) => (Math.max(START, Math.min(END, m)) - START) * PX
+const PX = 1
+const y = (m: number) => m * PX
+const HOURS = Array.from({ length: 25 }, (_, i) => i * 60)
 
 type Props = {
   fixes: Fixes
   now: number
+  days: number[]
+  compact: boolean
   onApply: (id: IssueId, fix: Fixes[IssueId]) => void
   onUndo: (id: IssueId) => void
 }
 
-function lanes(logs: Log[]) {
+function lanes(pieces: Piece[]) {
   const ends: number[] = []
-  return logs.map((l) => {
-    const end = l.end ?? Infinity
-    let lane = ends.findIndex((e) => e <= l.start)
+  return pieces.map((p) => {
+    let lane = ends.findIndex((e) => e <= p.from)
     if (lane === -1) {
       lane = ends.length
-      ends.push(end)
-    } else ends[lane] = end
+      ends.push(p.to)
+    } else ends[lane] = p.to
     return lane
   })
 }
 
-export function Calendar({ fixes, now, onApply, onUndo }: Props) {
-  const logs = deriveLogs(fixes)
-  const laneOf = lanes(logs)
-  const laneCount = Math.max(1, ...laneOf.map((l) => l + 1))
-  const anchor = useRef<HTMLDivElement>(null)
+export function Calendar({ fixes, now, days, compact, onApply, onUndo }: Props) {
+  const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const a = anchor.current
-    let sc = a?.parentElement ?? null
+    let sc = scroller.current?.parentElement ?? null
     while (sc && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement
-    if (!a || !sc) return
-    sc.scrollTop += a.getBoundingClientRect().top - sc.getBoundingClientRect().top - 24
+    if (sc) sc.scrollTop = y(11 * 60)
   }, [])
-  const hours = Array.from({ length: (END - START) / 60 + 1 }, (_, i) => START + i * 60)
 
-  const flag = (id: IssueId, top: number, height: number, label: ReactNode, extra = '') => (
-    <Popover.Root key={id}>
-      <Popover.Trigger>
-        <button className={`flag ${extra}`} style={{ top, height }} aria-label={`${ISSUE_COPY[id].title}. Review this`}>
-          <ExclamationTriangleIcon /> {label}
-        </button>
-      </Popover.Trigger>
-      <Popover.Content width="340px">
-        <Flex direction="column" gap="2">
-          <Heading size="3">{fixes[id] ? ISSUE_COPY[id].doneTitle : ISSUE_COPY[id].title}</Heading>
-          <Text size="2" color="gray">{ISSUE_COPY[id].body(now)}</Text>
-          <IssueFix id={id} fixes={fixes} onApply={onApply} onUndo={onUndo} />
-        </Flex>
-      </Popover.Content>
-    </Popover.Root>
-  )
+  const cols = { gridTemplateColumns: `44px repeat(${days.length}, minmax(0, 1fr))` }
+  const pop = { fixes, now, onApply, onUndo }
+  const open = openCount(fixes)
+
+  const logBlock = (d: number, p: Piece, i: number, lane: number, laneCount: number) => {
+    const w = 100 / laneCount
+    const style = { top: y(p.from), height: Math.max(14, y(p.to) - y(p.from)), left: `calc(${lane * w}% + 1px)`, width: `calc(${w}% - 2px)` }
+    const icon = p.log.source === 'web' ? <DesktopIcon aria-hidden /> : <MobileIcon aria-hidden />
+    const device = p.log.source === 'web' ? 'Web' : 'iPhone'
+    if (p.running) {
+      const fromYesterday = p.from === 0 && d > YESTERDAY
+      return (
+        <IssuePopover key={`${d}-${i}`} id="timer" {...pop}>
+          <button className="block log running" style={style} aria-label={`Timer still running, started on ${device}. Review this`}>
+            <Flex align="center" gap="1">{icon}<Text size="1" weight="medium">{compact ? '' : 'Running'}</Text></Flex>
+            {!compact && <Text size="1">{fromYesterday ? 'since yesterday 16:30' : `since 16:30 · ${device}`}</Text>}
+            {!fromYesterday && <span className="continues">{compact ? '↓' : 'continues into today ↓'}</span>}
+          </button>
+        </IssuePopover>
+      )
+    }
+    return (
+      <div key={`${d}-${i}`} className="block log" style={style} title={`${clock(p.from)}–${clock(p.to)} · ${dur(p.to - p.from)} · ${device}`}>
+        <Flex align="center" gap="1">{icon}<Text size="1" weight="medium">{compact ? dur(p.to - p.from) : `${clock(p.from)}–${clock(p.to)}`}</Text></Flex>
+        {!compact && <Text size="1">{dur(p.to - p.from)} · {device}</Text>}
+        {!compact && p.log.note && <Badge size="1" variant="surface" color="grass">{p.log.note}</Badge>}
+      </div>
+    )
+  }
 
   return (
-    <Box>
-      <div className="cal-top">
-      <Flex justify="between" align="center" mb="2" wrap="wrap" gap="2">
-        <Heading size="4">Yesterday · Thu 17 Dec</Heading>
-        <Flex gap="3" align="center">
-          <span className="legend planned" /> <Text size="1" color="gray">Planned</Text>
-          <span className="legend logged" /> <Text size="1" color="gray">Logged</Text>
-          <span className="legend issue" /> <Text size="1" color="gray">Needs a look</Text>
-        </Flex>
-      </Flex>
-
-      <div className="cal-cols">
+    <div ref={scroller} className={compact ? 'week compact' : 'week'}>
+      <div className="week-head" style={cols}>
         <span />
-        <Text size="1" color="gray">Planned</Text>
-        <Text size="1" color="gray">Logged</Text>
+        {days.map((d) => (
+          <div key={d} className={d === YESTERDAY ? 'day-head focus' : 'day-head'}>
+            <Flex align="baseline" gap="1">
+              <Text size="5" weight="bold">{dayNum(d)}</Text>
+              <Text size="1" color="gray">{weekday(d)}</Text>
+            </Flex>
+            <Flex align="center" gap="1" wrap="wrap">
+              {relative(d) && <Text size="1" weight="medium">{relative(d)}</Text>}
+              {dayTotal(d, fixes, now) > 0 && <Text size="1" color={d === YESTERDAY && open ? 'amber' : 'gray'}>{dur(dayTotal(d, fixes, now))}</Text>}
+              {d === YESTERDAY && open > 0 && (
+                <Badge size="1" color="amber" variant="soft"><ExclamationTriangleIcon aria-hidden /> {open}</Badge>
+              )}
+            </Flex>
+          </div>
+        ))}
       </div>
-      </div>
 
-      <div className="cal">
-
-        <div className="cal-axis" style={{ height: y(END) }}>
-          {hours.map((h) => (
-            <span key={h} style={{ top: y(h) }}>{clock(h)}</span>
-          ))}
+      <div className="week-body" style={cols}>
+        <div className="cal-axis" style={{ height: y(DAY) }}>
+          {HOURS.slice(1, -1).map((h) => <span key={h} style={{ top: y(h) }}>{clock(h)}</span>)}
         </div>
-
-        <div className="cal-lane" style={{ height: y(END) }}>
-          {hours.map((h) => <div key={h} className="hline" style={{ top: y(h) }} />)}
-          {PLANS.map((p) => (
-            <div key={p.id} className="block plan" style={{ top: y(p.start), height: y(p.end) - y(p.start) }}>
-              <Text size="1" weight="medium">{p.label}</Text>
-              <Text size="1">{clock(p.start)}–{clock(p.end)}</Text>
-            </div>
-          ))}
-        </div>
-
-        <div className="cal-lane" style={{ height: y(END) }}>
-          <div ref={anchor} style={{ position: 'absolute', top: y(12 * 60) }} aria-hidden />
-          {hours.map((h) => <div key={h} className="hline" style={{ top: y(h) }} />)}
-          {logs.map((l, i) => {
-            const running = l.end === null
-            const top = y(l.start)
-            const height = (running ? y(END) : y(l.end!)) - top
-            const w = 100 / laneCount
-            const style = { top, height, left: `calc(${laneOf[i] * w}% + 2px)`, width: `calc(${w}% - 4px)` }
-            const body = (
-              <>
-                <Flex align="center" gap="1">
-                  {l.source === 'web' ? <DesktopIcon aria-hidden /> : <MobileIcon aria-hidden />}
-                  <Text size="1" weight="medium">{running ? 'Running' : `${clock(l.start)}–${clock(l.end!)}`}</Text>
-                </Flex>
-                <Text size="1">{running ? `since 16:30 · ${dur(now - l.start)}` : dur(duration(l, now))} · {l.source === 'web' ? 'Web' : 'iPhone'}</Text>
-                {l.note && <Badge size="1" variant="surface" color="grass">{l.note}</Badge>}
-              </>
-            )
-            if (running) {
-              return (
-                <Popover.Root key={l.id}>
-                  <Popover.Trigger>
-                    <button className="block log running" style={style} aria-label="Timer still running. Review this">
-                      {body}
-                      <span className="continues">continues into today ↓</span>
-                    </button>
-                  </Popover.Trigger>
-                  <Popover.Content width="340px">
-                    <Flex direction="column" gap="2">
-                      <Heading size="3">{ISSUE_COPY.timer.title}</Heading>
-                      <Text size="2" color="gray">{ISSUE_COPY.timer.body(now)}</Text>
-                      <IssueFix id="timer" fixes={fixes} onApply={onApply} onUndo={onUndo} />
-                    </Flex>
-                  </Popover.Content>
-                </Popover.Root>
-              )
-            }
-            return (
-              <div key={l.id} className="block log" style={style}>
-                {body}
+        {days.map((d) => {
+          const pieces = piecesOn(d, fixes, now)
+          const laneOf = lanes(pieces)
+          // Only pieces that actually overlap share the width.
+          const countOf = pieces.map((p) => 1 + Math.max(laneOf[pieces.indexOf(p)], ...pieces.map((q, j) => (q !== p && q.from < p.to && p.from < q.to ? laneOf[j] : 0))))
+          return (
+            <div key={d} className={d === YESTERDAY ? 'day-col focus' : 'day-col'} style={{ height: y(DAY) }}>
+              {HOURS.map((h) => <div key={h} className="hline" style={{ top: y(h) }} />)}
+              <div className="plan-strip">
+                {d === YESTERDAY && PLANS.map((p) => (
+                  <div key={p.id} className="block plan" style={{ top: y(p.start), height: y(p.end) - y(p.start) }} title={`Planned ${clock(p.start)}–${clock(p.end)} · ${p.label}`}>
+                    {!compact && <><Text size="1" weight="medium">Planned</Text><Text size="1">{clock(p.start)}–{clock(p.end)}</Text></>}
+                  </div>
+                ))}
               </div>
-            )
-          })}
-          {!fixes.overlap && flag('overlap', y(830), y(850) - y(830), '20m twice', 'overlap')}
-          {!fixes.gap && flag('gap', y(870) + 4, y(990) - y(870) - 8, 'Nothing logged · planned', 'gap')}
-        </div>
+              <div className="log-area">
+                {pieces.map((p, i) => logBlock(d, p, i, laneOf[i], countOf[i]))}
+                {d === YESTERDAY && !fixes.overlap && (
+                  <IssuePopover id="overlap" {...pop}>
+                    <button className="flag overlap" style={{ top: y(830), height: y(850) - y(830) }} aria-label="20 min counted twice. Review this">
+                      <ExclamationTriangleIcon aria-hidden /> {compact ? '20m' : '20m twice'}
+                    </button>
+                  </IssuePopover>
+                )}
+                {d === YESTERDAY && !fixes.gap && (
+                  <IssuePopover id="gap" {...pop}>
+                    <button className="flag gap" style={{ top: y(870) + 3, height: y(990) - y(870) - 6 }} aria-label="Nothing logged, 14:30–16:30. Review this">
+                      <ExclamationTriangleIcon aria-hidden /> {compact ? 'Gap' : 'Nothing logged · planned'}
+                    </button>
+                  </IssuePopover>
+                )}
+              </div>
+            </div>
+          )
+        })}
       </div>
-    </Box>
+    </div>
   )
 }

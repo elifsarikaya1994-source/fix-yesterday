@@ -1,18 +1,28 @@
-import { Button, Callout, Flex, Text } from '@radix-ui/themes'
+import { useState } from 'react'
+import { Button, Callout, Flex, IconButton, SegmentedControl, Select, Text, Tooltip } from '@radix-ui/themes'
 import {
   BarChartIcon,
   CalendarIcon,
   CheckCircledIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ListBulletIcon,
+  TableIcon,
+  ViewVerticalIcon,
   ClockIcon,
   LayersIcon,
   MobileIcon,
   PersonIcon,
   UpdateIcon,
 } from '@radix-ui/react-icons'
-import { CLIENT, PROJECT, stopwatch } from '../model'
+import { CLIENT, PROJECT, openCount, stopwatch } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { Calendar } from './Calendar'
 import { FixPanel } from './FixPanel'
+import { ListView } from './ListView'
+import { Timesheet } from './Timesheet'
+import { TODAY, YESTERDAY, daysFor, rangeLabel } from '../week'
+import type { Range } from '../week'
 
 type Props = {
   fixes: Fixes
@@ -35,14 +45,24 @@ const NAV = [
   { label: 'Clients', icon: PersonIcon },
 ]
 
+type View = 'calendar' | 'list' | 'timesheet'
+const STEP: Record<Range, number> = { week: 7, '3day': 3, day: 1 }
+
 export function WebApp(p: Props) {
   const running = p.fixes.timer === null
+  const [range, setRange] = useState<Range>('week')
+  const [anchor, setAnchor] = useState(YESTERDAY)
+  const [view, setView] = useState<View>('calendar')
+  const [panel, setPanel] = useState(true)
+  const days = daysFor(range, anchor)
+  const open = openCount(p.fixes)
+  const issue = { fixes: p.fixes, now: p.now, onApply: p.onApply, onUndo: p.onUndo }
 
   return (
     <div className="web">
       <nav className="sidebar" aria-label="Main">
         {NAV.map(({ label, icon: Icon, active }) => (
-          <div key={label} className={active ? 'nav-item active' : 'nav-item'} aria-current={active ? 'page' : undefined}>
+          <div key={label} className={active ? 'nav-item active' : 'nav-item'} aria-current={active ? 'page' : undefined} title={label}>
             <Icon aria-hidden /> <span>{label}</span>
           </div>
         ))}
@@ -67,11 +87,45 @@ export function WebApp(p: Props) {
           )}
         </div>
 
-        <div className="web-content">
+<div className="toolbar">
+  <Flex align="center" gap="2">
+    <Flex align="center" className="range-nav">
+      <IconButton variant="ghost" color="gray" aria-label="Previous" onClick={() => setAnchor((a) => a - STEP[range])}><ChevronLeftIcon /></IconButton>
+      <Flex align="center" gap="2" className="range-label"><CalendarIcon aria-hidden /><Text size="2" weight="medium">{rangeLabel(range, anchor)}</Text></Flex>
+      <IconButton variant="ghost" color="gray" aria-label="Next" onClick={() => setAnchor((a) => a + STEP[range])}><ChevronRightIcon /></IconButton>
+    </Flex>
+    <Button variant="outline" color="gray" onClick={() => setAnchor(range === 'day' ? TODAY : YESTERDAY)}>Today</Button>
+  </Flex>
+  <Flex align="center" gap="2" wrap="wrap" justify="end">
+      <Select.Root value={range} onValueChange={(v) => setRange(v as Range)}>
+        <Select.Trigger aria-label="Days shown" />
+        <Select.Content position="popper">
+          <Select.Item value="week">Week</Select.Item>
+          <Select.Item value="3day">3 days</Select.Item>
+          <Select.Item value="day">Day</Select.Item>
+        </Select.Content>
+      </Select.Root>
+    <SegmentedControl.Root value={view} onValueChange={(v) => setView(v as View)} aria-label="View">
+      <SegmentedControl.Item value="calendar"><Flex align="center" gap="1"><CalendarIcon aria-hidden /><span className="seg-label">Calendar</span></Flex></SegmentedControl.Item>
+      <SegmentedControl.Item value="list"><Flex align="center" gap="1"><ListBulletIcon aria-hidden /><span className="seg-label">List</span></Flex></SegmentedControl.Item>
+      <SegmentedControl.Item value="timesheet"><Flex align="center" gap="1"><TableIcon aria-hidden /><span className="seg-label">Timesheet</span></Flex></SegmentedControl.Item>
+    </SegmentedControl.Root>
+    <Tooltip content={panel ? 'Hide review panel' : 'Show review panel'}>
+      <IconButton variant={panel ? 'soft' : 'outline'} color="gray" aria-label={panel ? 'Hide review panel' : 'Show review panel'} aria-pressed={panel} onClick={() => setPanel((v) => !v)} className="panel-toggle">
+        <ViewVerticalIcon />
+        {!panel && open > 0 && <span className="toggle-dot" aria-hidden />}
+      </IconButton>
+    </Tooltip>
+  </Flex>
+</div>
+
+        <div className={panel ? 'web-content' : 'web-content no-panel'}>
           <section className="web-cal" aria-label="Calendar">
-            <Calendar fixes={p.fixes} now={p.now} onApply={p.onApply} onUndo={p.onUndo} />
+            {view === 'calendar' && <Calendar {...issue} days={days} compact={range === 'week'} />}
+            {view === 'list' && <ListView {...issue} days={days} />}
+            {view === 'timesheet' && <Timesheet fixes={p.fixes} now={p.now} days={days} />}
           </section>
-          <aside className="web-panel" aria-label="Review yesterday">
+          {panel && <aside className="web-panel" aria-label="Review yesterday">
             <FixPanel
               fixes={p.fixes}
               now={p.now}
@@ -81,7 +135,7 @@ export function WebApp(p: Props) {
               onUndo={p.onUndo}
               onApplyAll={p.onApplyAll}
             />
-          </aside>
+          </aside>}
         </div>
 
         {(p.syncing || p.synced) && (
