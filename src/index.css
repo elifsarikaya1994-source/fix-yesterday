@@ -351,3 +351,8 @@ button.chip:not(.outline) { background: var(--accent-3); color: var(--accent-12)
 .ws-day.review { background: var(--amber-3); color: var(--amber-11); }
 .ws-day.today { background: var(--accent-3); color: var(--accent-11); font-weight: 500; }
 .ws-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-9); margin-top: 3px; }
+.ws-head { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; width: 100%; cursor: pointer; padding: 4px 0; border-radius: var(--radius-2); }
+.ws-head:focus-visible { outline: 2px solid var(--accent-8); outline-offset: 2px; }
+.ws-chev { color: var(--gray-10); transition: transform 160ms ease; }
+.ws-chev.open { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .ws-chev { transition: none; } }

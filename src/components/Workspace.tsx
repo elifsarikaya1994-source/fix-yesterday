@@ -1,5 +1,7 @@
+import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { Badge, Flex, Heading, Text } from '@radix-ui/themes'
-import { CalendarIcon, CheckIcon, ExclamationTriangleIcon } from '@radix-ui/react-icons'
+import { CalendarIcon, CheckIcon, ChevronRightIcon, ExclamationTriangleIcon } from '@radix-ui/react-icons'
 import { MAIN, PLANS, allFixed, clock, colorOf, projectOf } from '../model'
 import type { Fixes } from '../model'
 
@@ -7,6 +9,20 @@ import type { Fixes } from '../model'
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
 const THU = 3
 const FRI = 4
+
+// A section that opens and closes from its header, as in the app
+function Section({ title, open: start, children }: { title: string; open: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(start)
+  return (
+    <Flex direction="column" gap="2">
+      <button className="ws-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <Heading size="3" as="h3">{title}</Heading>
+        <ChevronRightIcon className={open ? "ws-chev open" : "ws-chev"} aria-hidden />
+      </button>
+      {open && children}
+    </Flex>
+  )
+}
 
 export function Workspace({ fixes }: { fixes: Fixes }) {
   const done = allFixed(fixes)
@@ -20,8 +36,7 @@ export function Workspace({ fixes }: { fixes: Fixes }) {
 
   return (
     <Flex direction="column" gap="4" className="ws-panel">
-      <Flex direction="column" gap="2">
-        <Heading size="3">Goals</Heading>
+      <Section title="Goals" open={false}>
         <div className="ws-card">
           <Flex align="center" justify="between" gap="2">
             <Text size="2" weight="medium">Track every workday</Text>
@@ -41,10 +56,9 @@ export function Workspace({ fixes }: { fixes: Fixes }) {
             })}
           </Flex>
         </div>
-      </Flex>
+      </Section>
 
-      <Flex direction="column" gap="2">
-        <Heading size="3">Tasks</Heading>
+      <Section title="Tasks" open>
         {tasks.map((t) => (
           <div key={t.name} className="ws-card">
             <Text as="div" size="2" weight="medium">{t.name}</Text>
@@ -54,7 +68,7 @@ export function Workspace({ fixes }: { fixes: Fixes }) {
             </Flex>
           </div>
         ))}
-      </Flex>
+      </Section>
     </Flex>
   )
 }
