@@ -65,6 +65,7 @@ export default function App() {
   const applyAll = () =>
     setFixes((f) => ({
       timer: f.timer ?? SUGGESTED.timer,
+      project: f.project ?? SUGGESTED.project,
       overlap: f.overlap ?? SUGGESTED.overlap,
       gap: f.gap ?? SUGGESTED.gap,
     }))
@@ -127,7 +128,13 @@ export default function App() {
             notice={notice}
             remind={remind}
             onRemind={setRemind}
-            onApply={(id, fix) => { quietSync.current = true; apply(id, fix) }}
+            onApply={(id, fix) => {
+              // Made on the phone: shows there at once, nothing to sync back
+              const next = { ...fixes, [id]: fix }
+              phoneRef.current = next
+              setPhoneFixes(next)
+              setFixes(next)
+            }}
           />
         </main>
       )}

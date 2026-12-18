@@ -1,15 +1,21 @@
 import { Flex, Table, Text } from '@radix-ui/themes'
 import { ExclamationTriangleIcon } from '@radix-ui/react-icons'
-import { CLIENT, PROJECT, dur, openCount } from '../model'
-import type { Fixes } from '../model'
-import { YESTERDAY, dayNum, dayTotal, relative, weekday } from '../week'
+import { MAIN, PROJECTS, dur, openCount, projectLabel } from '../model'
+import type { Fixes, Log } from '../model'
+import { YESTERDAY, dayNum, piecesOn, relative, weekday } from '../week'
 
 type Props = { fixes: Fixes; now: number; days: number[] }
 
+const keyOf = (l: Log) => (l.noProject ? 'none' : l.otherProject ?? MAIN)
+
 export function Timesheet({ fixes, now, days }: Props) {
-  const totals = days.map((d) => dayTotal(d, fixes, now))
-  const sum = totals.reduce((a, b) => a + b, 0)
   const open = openCount(fixes)
+  // One row per project; time without a project gets its own row
+  const part = (d: number, key: string) =>
+    piecesOn(d, fixes, now).filter((p) => keyOf(p.log) === key).reduce((s, p) => s + p.to - p.from, 0)
+  const keys = [MAIN, ...new Set(days.flatMap((d) => piecesOn(d, fixes, now).map((p) => keyOf(p.log))))].filter((k, i, a) => a.indexOf(k) === i)
+  keys.sort((a, b) => (a === 'none' ? 1 : b === 'none' ? -1 : 0))
+
   const cell = (d: number, t: number) =>
     t === 0 ? <Text color="gray">–</Text> : d === YESTERDAY && open ? (
       <Flex align="center" justify="end" gap="1" title="This day needs a look"><ExclamationTriangleIcon color="var(--amber-10)" aria-label="Needs a look" /><Text color="amber" weight="medium">{dur(t)}</Text></Flex>
@@ -30,15 +36,28 @@ export function Timesheet({ fixes, now, days }: Props) {
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          <Table.Row>
-            <Table.RowHeaderCell><Text weight="medium">{CLIENT}</Text><Text as="div" size="1" color="gray">{PROJECT}</Text></Table.RowHeaderCell>
-            {days.map((d, i) => <Table.Cell key={d} justify="end" className="mono">{cell(d, totals[i])}</Table.Cell>)}
-            <Table.Cell justify="end" className="mono"><Text weight="bold" color={open ? 'amber' : undefined}>{dur(sum)}</Text></Table.Cell>
-          </Table.Row>
+          {keys.map((k) => {
+            const p = PROJECTS.find((x) => projectLabel(x) === k)
+            const row = days.map((d) => part(d, k))
+            const sum = row.reduce((a, b) => a + b, 0)
+            return (
+              <Table.Row key={k}>
+                <Table.RowHeaderCell>
+                  {p ? (
+                    <><Text weight="medium">{p.name}</Text><Text as="div" size="1" color="gray">{p.client ?? 'No client'}</Text></>
+                  ) : (
+                    <><Text weight="medium" color="gray">No project</Text><Text as="div" size="1" color="gray">Not billable</Text></>
+                  )}
+                </Table.RowHeaderCell>
+                {days.map((d, i) => <Table.Cell key={d} justify="end" className="mono">{cell(d, row[i])}</Table.Cell>)}
+                <Table.Cell justify="end" className="mono"><Text weight="bold" color={open || !p ? 'amber' : undefined}>{dur(sum)}</Text></Table.Cell>
+              </Table.Row>
+            )
+          })}
         </Table.Body>
       </Table.Root>
       {open > 0 && days.includes(YESTERDAY) && (
-        <Text size="2" color="gray">Thursday isn't right yet: a timer is still running and 20 minutes are counted twice. Fix it from the review panel or the calendar.</Text>
+        <Text size="2" color="gray">Thursday isn't right yet. Fix it from the review panel or the calendar.</Text>
       )}
     </Flex>
   )

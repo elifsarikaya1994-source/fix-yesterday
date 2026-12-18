@@ -50,6 +50,7 @@ export function EntryPopover(p: Props) {
   const end = isPlan ? p.plan!.end : p.log!.end ?? p.now
   const label = isPlan ? 'Planned' : running ? 'Running' : 'Logged'
   const issue = isPlan ? null : p.issue ?? null
+  const noProject = !isPlan && !!p.log!.noProject
 
   return (
     <Popover.Root>
@@ -69,9 +70,17 @@ export function EntryPopover(p: Props) {
           <Text size="4" color={isPlan ? undefined : 'gray'}>{isPlan ? PROJECT : 'No description'}</Text>
 
           <Flex gap="2" wrap="wrap">
-            <Chip icon={<LayersIcon aria-hidden />}>{PROJECT}</Chip>
-            <Chip icon={<PersonIcon aria-hidden />}>{CLIENT}</Chip>
-            <Chip>$ Billable</Chip>
+            {!isPlan && p.log!.otherProject ? (
+              <Chip icon={<LayersIcon aria-hidden />}>{p.log!.otherProject}</Chip>
+            ) : noProject ? (
+              <span className="chip warn"><LayersIcon aria-hidden />No project</span>
+            ) : (
+              <>
+                <Chip icon={<LayersIcon aria-hidden />}>{PROJECT}</Chip>
+                <Chip icon={<PersonIcon aria-hidden />}>{CLIENT}</Chip>
+                <Chip>$ Billable</Chip>
+              </>
+            )}
           </Flex>
 
           <Flex gap="2" wrap="wrap">
@@ -100,7 +109,7 @@ export function EntryPopover(p: Props) {
                   <ExclamationTriangleIcon color="var(--amber-10)" aria-hidden />
                   <Heading size="3">{ISSUE_COPY[issue].title}</Heading>
                 </Flex>
-                {issue !== 'timer' && <Text size="2" color="gray">{ISSUE_COPY[issue].body(p.now)}</Text>}
+                {issue !== 'timer' && issue !== 'project' && <Text size="2" color="gray">{ISSUE_COPY[issue].body(p.now)}</Text>}
                 <IssueFix id={issue} fixes={p.fixes} onApply={p.onApply} onUndo={p.onUndo} />
               </Flex>
             </>

@@ -14,7 +14,7 @@ import {
   MobileIcon,
   UpdateIcon,
 } from '@radix-ui/react-icons'
-import { CLIENT, ISSUE_ORDER, PROJECT, describeFix, openCount, stopwatch, when } from '../model'
+import { CLIENT, PROJECT, activeIssues, describeFix, openCount, stopwatch, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { Calendar } from './Calendar'
 import { FixPanel } from './FixPanel'
@@ -70,7 +70,7 @@ setClosed(false)
   setLastFix((l) => l.filter((x) => x !== id))
 }
 const applyAll = () => {
-  setLastFix(ISSUE_ORDER.filter((k) => p.fixes[k] === null))
+  setLastFix(activeIssues(p.fixes).filter((k) => p.fixes[k] === null))
 setClosed(false)
   p.onApplyAll()
 }
@@ -93,7 +93,7 @@ const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
           {running ? (
             <Flex align="center" gap="3" wrap="wrap" className="timerbar-inner running">
               <span className="dot" aria-hidden />
-              <Text size="2" weight="medium">{CLIENT} · {PROJECT}</Text>
+              {p.fixes.project?.kind === 'plan' ? <Text size="2" weight="medium">{PROJECT} · {CLIENT}</Text> : <Text size="2" weight="medium" color="gray">No project</Text>}
               <Flex align="center" gap="1">
   <MobileIcon aria-hidden /> <Text size="2" color="gray">Started on iPhone · {when(990, p.now)}</Text>
 </Flex>

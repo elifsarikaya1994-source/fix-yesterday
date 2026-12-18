@@ -1,6 +1,6 @@
 import { Badge, Card, Flex, Heading, Separator, Switch, Text } from '@radix-ui/themes'
 import { CheckCircledIcon } from '@radix-ui/react-icons'
-import { CLIENT, ISSUE_ORDER, deriveLogs, describeFix, dur, total } from '../model'
+import { CLIENT, activeIssues, billable, deriveLogs, describeFix, dur, total } from '../model'
 import type { Fixes } from '../model'
 
 type Props = {
@@ -12,7 +12,9 @@ type Props = {
 }
 
 export function Summary({ fixes, now, remind, onRemind, compact }: Props) {
-  const t = total(deriveLogs(fixes), now)
+  const logs = deriveLogs(fixes)
+  const t = billable(logs, now)
+  const unassigned = total(logs, now) - t
   return (
     <Card size={compact ? '1' : '2'} className="summary">
       <Flex direction="column" gap={compact ? '2' : '3'}>
@@ -24,9 +26,10 @@ export function Summary({ fixes, now, remind, onRemind, compact }: Props) {
           <Text size={compact ? '6' : '7'} weight="bold">{dur(t)}</Text>
           <Text size="2" color="gray">billable · {CLIENT}</Text>
         </Flex>
+        {unassigned > 0 && <Text size="1" color="gray">{fixes.project?.kind === 'other' ? `${dur(unassigned)} on ${fixes.project.label}` : `${dur(unassigned)} without a project, not billed`}</Text>}
         {!compact && (
           <Flex direction="column" gap="1">
-            {ISSUE_ORDER.map((id) => (
+            {activeIssues(fixes).map((id) => (
               <Text key={id} size="1" color="gray">✓ {describeFix(id, fixes)}</Text>
             ))}
           </Flex>

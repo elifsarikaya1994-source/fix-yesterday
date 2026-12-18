@@ -7,6 +7,8 @@ export type Log = {
   end: number | null // null = still running
   source: Source
   note?: string
+  noProject?: boolean // no project picked yet
+  otherProject?: string // picked a project other than the planned one
 }
 
 export type Plan = { id: string; start: number; end: number; label: string }
@@ -14,11 +16,21 @@ export type Plan = { id: string; start: number; end: number; label: string }
 export const CLIENT = 'Client A'
 export const PROJECT = 'Website redesign'
 
+// Same order everywhere, as in the phone app: project, then client
+export type Project = { name: string; client: string | null; color: string }
+export const PROJECTS: Project[] = [
+  { name: PROJECT, client: CLIENT, color: 'var(--accent-10)' },
+  { name: 'Landing page', client: 'Client B', color: 'var(--teal-10)' },
+  { name: 'Admin', client: null, color: 'var(--gray-10)' },
+]
+export const projectLabel = (p: Project) => `${p.name} · ${p.client ?? 'No client'}`
+export const MAIN = projectLabel(PROJECTS[0])
+
 export const PLANS: Plan[] = [
-  { id: 'p1', start: 13 * 60, end: 15 * 60, label: `${CLIENT} · ${PROJECT}` },
-  { id: 'p2', start: 15 * 60, end: 17 * 60, label: `${CLIENT} · ${PROJECT}` },
+  { id: 'p1', start: 13 * 60, end: 15 * 60, label: MAIN },
+  { id: 'p2', start: 15 * 60, end: 17 * 60, label: MAIN },
   // Today (Fri): lets the phone offer "link to a plan in the next 5 hours"
-  { id: 'p3', start: 1440 + 10 * 60, end: 1440 + 12 * 60, label: `${CLIENT} · ${PROJECT}` },
+  { id: 'p3', start: 1440 + 10 * 60, end: 1440 + 12 * 60, label: MAIN },
 ]
 
 // "This morning": Fri 18 Dec, 09:12
@@ -45,20 +57,23 @@ export function fullDate(m: number) {
 
 export type TimerFix = { kind: 'plan' } | { kind: 'custom'; end: number } | { kind: 'delete' }
 export type OverlapFix = { kind: 'merge' } | { kind: 'trim' } | { kind: 'keep' }
+export type ProjectFix = { kind: 'plan' } | { kind: 'other'; label: string } | { kind: 'none' }
 export type GapFix = { kind: 'plan' } | { kind: 'custom'; start: number; end: number } | { kind: 'empty' }
 
 export type Fixes = {
   timer: TimerFix | null
+  project: ProjectFix | null
   overlap: OverlapFix | null
   gap: GapFix | null
 }
 
 export type IssueId = keyof Fixes
-export const ISSUE_ORDER: IssueId[] = ['timer', 'overlap', 'gap']
+export const ISSUE_ORDER: IssueId[] = ['timer', 'project', 'overlap', 'gap']
 
-export const EMPTY: Fixes = { timer: null, overlap: null, gap: null }
+export const EMPTY: Fixes = { timer: null, project: null, overlap: null, gap: null }
 export const SUGGESTED: Fixes = {
   timer: { kind: 'plan' },
+  project: { kind: 'plan' },
   overlap: { kind: 'merge' },
   gap: { kind: 'plan' },
 }
@@ -89,6 +104,11 @@ export function deriveLogs(f: Fixes): Log[] {
     logs.push({ id: 't', start: 990, end: f.timer.end, source: 'iPhone', note: 'Stopped' })
   }
 
+  // The phone timer started without a project, as the phone app does
+  const t = logs.find((l) => l.id === 't')
+  if (t && f.project?.kind === 'other') t.otherProject = f.project.label
+  else if (t && f.project?.kind !== 'plan') t.noProject = true
+
   return logs.sort((a, b) => a.start - b.start)
 }
 
@@ -98,8 +118,16 @@ export const duration = (l: Log, now: number) => (l.end ?? now) - l.start
 export const total = (logs: Log[], now: number) =>
   logs.reduce((sum, l) => sum + duration(l, now), 0)
 
-export const allFixed = (f: Fixes) => ISSUE_ORDER.every((k) => f[k] !== null)
-export const openCount = (f: Fixes) => ISSUE_ORDER.filter((k) => f[k] === null).length
+// Billable means it belongs to a client: a log without a project can't be billed
+export const billable = (logs: Log[], now: number) =>
+  logs.filter((l) => !l.noProject && !l.otherProject).reduce((sum, l) => sum + duration(l, now), 0)
+
+// A deleted timer has no project to pick
+export const activeIssues = (f: Fixes) =>
+  ISSUE_ORDER.filter((k) => !(k === 'project' && f.timer?.kind === 'delete'))
+export const isOpen = (id: IssueId, f: Fixes) => f[id] === null && activeIssues(f).includes(id)
+export const allFixed = (f: Fixes) => activeIssues(f).every((k) => f[k] !== null)
+export const openCount = (f: Fixes) => activeIssues(f).filter((k) => f[k] === null).length
 
 export function clock(m: number) {
   const d = ((Math.floor(m) % 1440) + 1440) % 1440
@@ -133,6 +161,12 @@ export function parseClock(v: string): number | null {
 }
 
 export function describeFix(id: IssueId, f: Fixes): string {
+  if (id === 'project') {
+    const p = f.project
+    if (!p) return ''
+    if (p.kind === 'other') return `Assigned to ${p.label}`
+    return p.kind === 'plan' ? `Assigned to ${MAIN}` : 'Left without a project'
+  }
   if (id === 'timer') {
     const t = f.timer
     if (!t) return ''

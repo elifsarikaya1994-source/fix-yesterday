@@ -1,6 +1,6 @@
 import { Badge, Flex, Heading, Text } from '@radix-ui/themes'
 import { DesktopIcon, ExclamationTriangleIcon, MobileIcon } from '@radix-ui/react-icons'
-import { CLIENT, PROJECT, clock, dur } from '../model'
+import { CLIENT, PROJECT, clock, dur, isOpen } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { YESTERDAY, dayTotal, longDate, piecesOn, relative } from '../week'
 import { IssuePopover } from './IssuePopover'
@@ -24,17 +24,18 @@ export function ListView({ fixes, now, days, onApply, onUndo }: Props) {
         const pieces = piecesOn(d, fixes, now).sort((a, b) => b.from - a.from)
         const rows = pieces.map((p) => {
           const overlapping = d === YESTERDAY && !fixes.overlap && (p.log.id === 'a' || p.log.id === 'b')
-          const issue: IssueId | null = p.running ? 'timer' : overlapping ? 'overlap' : null
+          const issue: IssueId | null = p.running ? 'timer' : overlapping ? 'overlap' : p.log.id === 't' && isOpen('project', fixes) ? 'project' : null
           const row = (
             <div className={issue ? 'list-row issue' : 'list-row'}>
               <span className="swatch" aria-hidden />
               <Flex direction="column" className="list-main">
-                <Text size="2" weight="medium">{CLIENT} · {PROJECT}</Text>
+                {p.log.noProject ? <Text size="2" weight="medium" color="gray">No project</Text> : <Text size="2" weight="medium">{p.log.otherProject ?? `${PROJECT} · ${CLIENT}`}</Text>}
                 <Flex align="center" gap="1" wrap="wrap">
                   {p.log.source === 'web' ? <DesktopIcon aria-hidden /> : <MobileIcon aria-hidden />}
                   <Text size="1" color="gray">{p.log.source === 'web' ? 'Web' : 'iPhone'}</Text>
                   {p.log.note && <Badge size="1" color="grass" variant="soft">{p.log.note}</Badge>}
                   {issue === 'timer' && <Badge size="1" color="amber"><ExclamationTriangleIcon aria-hidden /> Still running</Badge>}
+                  {p.log.noProject && <Badge size="1" color="amber"><ExclamationTriangleIcon aria-hidden /> No project</Badge>}
                   {issue === 'overlap' && <Badge size="1" color="amber"><ExclamationTriangleIcon aria-hidden /> Overlaps</Badge>}
                 </Flex>
               </Flex>

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Badge, Button, Flex, RadioGroup, Select, Text, TextField } from '@radix-ui/themes'
 import { CalendarIcon, CheckCircledIcon, DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
-import { NOW, PLANS, dayLabel, describeFix, parseClock, when } from '../model'
+import { ProjectPicker } from './ProjectPicker'
+import { CLIENT, MAIN, NOW, PLANS, dayLabel, describeFix, parseClock, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 
 type Props = {
@@ -18,6 +19,16 @@ export const ISSUE_COPY: Record<IssueId, { title: string; doneTitle: string; bod
     doneTitle: 'Phone timer',
     body: (now) => (
       <span className="info-line"><MobileIcon aria-hidden /> Started on iPhone · {when(990, now)}</span>
+    ),
+  },
+  project: {
+    title: 'Timer has no project',
+    doneTitle: 'Phone timer project',
+    body: (now) => (
+      <span className="info-lines">
+        <span className="info-line"><MobileIcon aria-hidden /> No project · started on iPhone · {when(990, now)}</span>
+        <span className="info-line"><CalendarIcon aria-hidden /> Planned then · {PLANS[1].label}</span>
+      </span>
     ),
   },
   overlap: {
@@ -75,6 +86,7 @@ export function IssueFix({ id, fixes, onApply, onUndo }: Props) {
       if (end === null || end <= 990 || end > NOW) return setError(`Pick a time between ${when(990)} and now.`)
       return onApply('timer', { kind: 'custom', end })
     }
+    if (id === 'project') return onApply('project', { kind: choice as 'plan' | 'none' })
     if (id === 'overlap') {
       return onApply('overlap', { kind: choice as 'merge' | 'trim' | 'keep' })
     }
@@ -95,6 +107,11 @@ export function IssueFix({ id, fixes, onApply, onUndo }: Props) {
       { value: 'plan', label: 'Stop at 17:00', suggested: true, tag: planTag },
       { value: 'custom', label: 'Stop at another time' },
       { value: 'delete', label: 'Delete this timer' },
+    ],
+    project: [
+      { value: 'plan', label: `Assign to ${CLIENT}`, suggested: true, tag: planTag },
+      { value: 'pick', label: 'Pick another project' },
+      { value: 'none', label: 'Leave it without a project' },
     ],
     overlap: [
       { value: 'merge', label: 'Merge into 13:00–14:30', suggested: true, tag: 'Suggested' },
@@ -146,14 +163,20 @@ export function IssueFix({ id, fixes, onApply, onUndo }: Props) {
       {id === 'timer' && choice === 'delete' && (
         <Text size="1" color="gray">The log that started {when(990)} is removed on every device.</Text>
       )}
+      {id === 'project' && choice === 'pick' && (
+        <ProjectPicker at={990} now={NOW} onPick={(label) => onApply('project', label === MAIN ? { kind: 'plan' } : { kind: 'other', label })} />
+      )}
+      {id === 'project' && choice === 'none' && (
+        <Text size="1" color="gray">It won't count toward any client's bill.</Text>
+      )}
       {id === 'overlap' && choice === 'keep' && (
         <Text size="1" color="gray">Your total will still count 13:50–14:10 twice.</Text>
       )}
       {error && <Text size="1" color="red" role="alert">{error}</Text>}
 
-      <Flex justify="end">
+      {!(id === 'project' && choice === 'pick') && <Flex justify="end">
         <Button size="2" onClick={apply}>Apply</Button>
-      </Flex>
+      </Flex>}
     </Flex>
   )
 }

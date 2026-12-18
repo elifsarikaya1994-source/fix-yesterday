@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Badge, Flex, Text } from '@radix-ui/themes'
 import { DesktopIcon, ExclamationTriangleIcon, MobileIcon } from '@radix-ui/react-icons'
-import { PLANS, clock, dur, openCount, when } from '../model'
+import { PLANS, clock, dur, isOpen, openCount, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { DAY, YESTERDAY, dayNum, dayTotal, piecesOn, relative, weekday } from '../week'
 import type { Piece } from '../week'
@@ -55,7 +55,7 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo }: Props) 
       const fromYesterday = p.from === 0 && d > YESTERDAY
       return (
         <EntryPopover key={`${d}-${i}`} log={p.log} issue={fixes.timer ? null : 'timer'} {...pop}>
-          <button className="block log running" style={style} aria-label={`Timer still running, started on ${device}. Review this`}>
+          <button className={p.log.noProject ? 'block log running no-project' : 'block log running'} style={style} aria-label={`Timer still running, started on ${device}. Review this`}>
             <Flex align="center" gap="1">{icon}<Text size="1" weight="medium">{compact ? '' : 'Running'}</Text></Flex>
             {!compact && <Text size="1">{fromYesterday ? `since ${when(990, now)}` : `since ${clock(p.from)} · ${device}`}</Text>}
             {!fromYesterday && <span className="continues">{compact ? '↓' : 'continues next day ↓'}</span>}
@@ -64,11 +64,12 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo }: Props) 
       )
     }
     return (
-      <EntryPopover key={`${d}-${i}`} log={p.log} issue={d === YESTERDAY && !fixes.overlap && (p.log.id === 'a' || p.log.id === 'b') ? 'overlap' : null} {...pop}>
-      <button className="block log" style={style} aria-label={`Logged ${clock(p.from)}–${clock(p.to)}, ${dur(p.to - p.from)}, ${device}. Open details`}>
+      <EntryPopover key={`${d}-${i}`} log={p.log} issue={d === YESTERDAY && !fixes.overlap && (p.log.id === 'a' || p.log.id === 'b') ? 'overlap' : p.log.id === 't' && isOpen('project', fixes) ? 'project' : null} {...pop}>
+      <button className={p.log.noProject ? 'block log no-project' : 'block log'} style={style} aria-label={`Logged ${clock(p.from)}–${clock(p.to)}, ${dur(p.to - p.from)}, ${device}. Open details`}>
         <Flex align="center" gap="1">{icon}<Text size="1" weight="medium">{compact ? dur(p.to - p.from) : `${clock(p.from)}–${clock(p.to)}`}</Text></Flex>
         {!compact && <Text size="1">{dur(p.to - p.from)} · {device}</Text>}
-        {!compact && p.log.note && <Badge size="1" variant="surface" color="grass">{p.log.note}</Badge>}
+        {!compact && p.log.noProject && <Badge size="1" color="amber">No project</Badge>}
+        {!compact && p.log.note && !p.log.noProject && <Badge size="1" variant="surface" color="grass">{p.log.note}</Badge>}
       </button>
       </EntryPopover>
     )

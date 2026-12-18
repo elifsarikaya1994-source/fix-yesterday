@@ -17,8 +17,9 @@ import {
   PlusIcon,
   UpdateIcon,
 } from '@radix-ui/react-icons'
-import { CLIENT, PLANS, PROJECT, allFixed, clock, deriveLogs, dur, duration, openCount, when } from '../model'
-import type { Fixes, IssueId } from '../model'
+import { ProjectPicker } from './ProjectPicker'
+import { CLIENT, MAIN, PLANS, PROJECTS, projectLabel, allFixed, clock, deriveLogs, dur, duration, isOpen, openCount, when } from '../model'
+import type { Fixes, IssueId, Log } from '../model'
 import { Summary } from './Summary'
 
 type Props = {
@@ -32,8 +33,8 @@ type Props = {
 }
 
 // A timer started on the phone this morning
-type Fresh = { start: number; project: boolean; linked: string | null; created: boolean; dismissed: boolean }
-type Done = { start: number; end: number; project: boolean; linked: string | null }
+type Fresh = { start: number; project: string | null; linked: string | null; created: boolean; dismissed: boolean }
+type Done = { start: number; end: number; project: string | null; linked: string | null }
 
 const TABS = [
   { label: 'Timer', icon: ClockIcon },
@@ -53,12 +54,16 @@ function short(min: number, withSeconds = false) {
   return `${m}m ${s % 60}s`
 }
 
-const ProjectLine = ({ has }: { has: boolean }) =>
-  has ? (
-    <Text size="2" className="ph-project"><span className="ph-folder" aria-hidden />{PROJECT} <Text color="gray">· {CLIENT}</Text></Text>
+const logLabel = (l: Log) => (l.noProject ? null : l.otherProject ?? MAIN)
+
+const ProjectLine = ({ label }: { label: string | null }) => {
+  const p = PROJECTS.find((x) => projectLabel(x) === label)
+  return p ? (
+    <Text size="2" style={{ color: p.color }}><span className="ph-folder" aria-hidden />{p.name} <Text color="gray">· {p.client ?? 'No client'}</Text></Text>
   ) : (
     <Text size="2" color="gray"><span className="ph-folder none" aria-hidden />No project</Text>
   )
+}
 
 export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }: Props) {
   const logs = deriveLogs(fixes)
@@ -81,7 +86,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }
   const todayTotal = today.reduce((s, t) => s + t.end - t.start, 0) + (overnight ? now - 1440 : 0) + (fresh ? now - fresh.start : 0)
 
   const startTimer = () => {
-    setFresh({ start: now, project: false, linked: null, created: false, dismissed: false })
+    setFresh({ start: now, project: null, linked: null, created: false, dismissed: false })
     setBillable(false)
     setSheet('fresh')
   }
@@ -99,7 +104,10 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }
 
   const running = sheet === 'fresh' ? fresh : sheet === 'overnight' ? overnight : null
   const runStart = sheet === 'fresh' ? fresh?.start ?? now : overnight?.start ?? now
-  const hasProject = sheet === 'overnight' ? true : !!fresh?.project
+  const hasProject = sheet === 'overnight' ? !overnight?.noProject : !!fresh?.project
+  const assign = () => onApply('project', { kind: 'plan' })
+  const pickForTimer = (label: string) => onApply('project', label === MAIN ? { kind: 'plan' } : { kind: 'other', label })
+  const currentLabel = sheet === 'overnight' ? (overnight ? logLabel(overnight) : null) : fresh?.project ?? null
 
   return (
     <div className="phone" role="region" aria-label="Phone app">
@@ -161,7 +169,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }
                 <div key={i} className="ph-card">
                   <Box>
                     <Text as="div" size="2" color="gray">+ Add description</Text>
-                    <ProjectLine has={t.project} />
+                    <ProjectLine label={t.project} />
                     {t.linked && <Flex align="center" gap="1"><Link2Icon aria-hidden /><Text size="1" color="gray">Linked to plan {t.linked}</Text></Flex>}
                   </Box>
                   <Flex direction="column" align="end" justify="between"><Text size="2" weight="medium">{short(t.end - t.start)}</Text><PlayIcon aria-label="Continue" /></Flex>
@@ -175,16 +183,22 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }
           {yesterday.map((l) => {
             const overlapping = !fixes.overlap && (l.id === 'a' || l.id === 'b')
             return (
-              <div key={l.id} className={overlapping ? 'ph-card issue' : 'ph-card'}>
+              <div key={l.id} className={overlapping || (l.id === 't' && isOpen('project', fixes)) ? 'ph-card issue' : 'ph-card'}>
                 <Box>
                   <Text as="div" size="2" color="gray">+ Add description</Text>
-                  <ProjectLine has />
+                  <ProjectLine label={logLabel(l)} />
                   <Flex align="center" gap="1" wrap="wrap" mt="1">
                     {l.source === 'web' ? <DesktopIcon width={11} aria-hidden /> : <MobileIcon width={11} aria-hidden />}
                     <Text size="1" color="gray">{clock(l.start)}–{clock(l.end!)} · {l.source === 'web' ? 'Web' : 'iPhone'}</Text>
                     {l.note && <Badge size="1" color="grass" variant="soft">{l.note}</Badge>}
                     {overlapping && <Badge size="1" color="amber"><ExclamationTriangleIcon aria-hidden /> Overlaps</Badge>}
                   </Flex>
+                  {l.id === 't' && isOpen('project', fixes) && (
+                    <Flex align="center" gap="2" mt="2" className="option-row">
+                      <Button size="1" color="amber" onClick={assign}>Assign to {CLIENT}</Button>
+                      <Badge size="1" variant="soft" className="option-tag" title={`From plan "${PLANS[1].label}"`}>From plan "{PLANS[1].label}"</Badge>
+                    </Flex>
+                  )}
                 </Box>
                 <Flex direction="column" align="end" justify="between"><Text size="2" weight="medium">{dur(duration(l, now))}</Text><PlayIcon aria-label="Continue" /></Flex>
               </div>
@@ -205,7 +219,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }
             <Flex align="center" justify="between" gap="3">
               <Box className="ph-bar-text">
                 <Flex align="baseline" gap="2"><Text size="5" weight="bold" className="mono">{short(now - (fresh ? fresh.start : overnight!.start))}</Text><Text size="2" color="gray">+ Add description</Text></Flex>
-                <ProjectLine has={fresh ? fresh.project : true} />
+                <ProjectLine label={fresh ? fresh.project : logLabel(overnight!)} />
               </Box>
               <span className="stop-btn small" aria-hidden><span /></span>
             </Flex>
@@ -245,21 +259,21 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }
 
               <Flex gap="2" wrap="wrap" mt="3">
                 {hasProject ? (
-                  <span className="chip"><span className="ph-folder" aria-hidden />{PROJECT} · {CLIENT}
-                    {sheet === 'fresh' && <button className="chip-x" aria-label="Remove project" onClick={() => setFresh((f) => f && { ...f, project: false, linked: null })}><Cross2Icon /></button>}
+                  <span className="chip"><span className="ph-folder" aria-hidden />{currentLabel}
+                    {sheet === 'fresh' && <button className="chip-x" aria-label="Remove project" onClick={() => setFresh((f) => f && { ...f, project: null, linked: null })}><Cross2Icon /></button>}
                   </span>
                 ) : (
                   <button className="chip outline" onClick={() => setPicker((v) => !v)}>+ Project or task</button>
                 )}
                 <span className="chip outline"># Add tags</span>
-                <button className={billable || sheet === 'overnight' ? 'chip' : 'chip outline'} onClick={() => setBillable((b) => !b)}>$ {billable || sheet === 'overnight' ? 'Billable' : 'Make billable'}</button>
+                {sheet === 'overnight' ? (
+                  <span className={hasProject ? 'chip' : 'chip outline'}>$ {hasProject ? 'Billable' : 'Make billable'}</span>
+                ) : (
+                  <button className={billable ? 'chip' : 'chip outline'} onClick={() => setBillable((b) => !b)}>$ {billable ? 'Billable' : 'Make billable'}</button>
+                )}
               </Flex>
               {picker && !hasProject && (
-                <div className="ph-picker" role="listbox" aria-label="Projects">
-                  <button role="option" aria-selected={false} onClick={() => { setFresh((f) => f && { ...f, project: true }); setPicker(false) }}>
-                    <span className="ph-folder" aria-hidden />{PROJECT} <Text color="gray">· {CLIENT}</Text>
-                  </button>
-                </div>
+                <ProjectPicker at={runStart} now={now} onPick={(label) => { if (sheet === 'overnight') pickForTimer(label); else setFresh((f) => f && { ...f, project: label }); setPicker(false) }} />
               )}
 
               {/* Plan link: ask, never assign silently */}
@@ -280,7 +294,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }
                       <span className="info-line"><CalendarIcon aria-hidden /><Text size="2">Plan · {clock(upcoming.start)}–{clock(upcoming.end)} · {upcoming.label}</Text></span>
                       <Text size="2" weight="medium">Link this timer to it?</Text>
                       <Flex gap="2">
-                        <Button size="2" onClick={() => setFresh({ ...fresh, linked: `${clock(upcoming.start)}–${clock(upcoming.end)}`, project: true })}><Link2Icon aria-hidden /> Link to plan</Button>
+                        <Button size="2" onClick={() => setFresh({ ...fresh, linked: `${clock(upcoming.start)}–${clock(upcoming.end)}`, project: upcoming.label })}><Link2Icon aria-hidden /> Link to plan</Button>
                         <Button size="2" variant="soft" color="gray" onClick={() => setFresh({ ...fresh, dismissed: true })}>Not this one</Button>
                       </Flex>
                     </Flex>
@@ -296,12 +310,18 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }
               {/* The overnight timer: its plan ended long ago */}
               {sheet === 'overnight' && (
                 <div className="ph-plan warn">
-                  <span className="info-line"><MobileIcon aria-hidden /><Text size="2">Started on iPhone · {when(990, now)}</Text></span>
+                  <span className="info-line"><MobileIcon aria-hidden /><Text size="2">Started on iPhone · {when(990, now)}{overnight?.noProject ? ' · No project' : ''}</Text></span>
                   <span className="info-line"><ExclamationTriangleIcon aria-hidden /><Text size="2" weight="medium">Your plan ended {when(PLAN_END_YESTERDAY, now)}</Text></span>
                   <Flex align="center" gap="2" className="option-row">
                     <Button size="2" color="amber" onClick={() => fixOvernight({ kind: 'plan' })}>Stop at 17:00</Button>
                     <Badge size="1" variant="soft" className="option-tag" title={`From plan "${PLANS[1].label}"`}>From plan "{PLANS[1].label}"</Badge>
                   </Flex>
+                  {overnight?.noProject && (
+                    <Flex align="center" gap="2" className="option-row">
+                      <Button size="2" color="amber" variant="soft" onClick={assign}>Assign to {CLIENT}</Button>
+                      <Badge size="1" variant="soft" className="option-tag" title={`From plan "${PLANS[1].label}"`}>From plan "{PLANS[1].label}"</Badge>
+                    </Flex>
+                  )}
                 </div>
               )}
 
