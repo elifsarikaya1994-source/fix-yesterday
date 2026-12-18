@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import type { ReactElement } from 'react'
-import { Badge, Flex, Heading, IconButton, Popover, Separator, Text } from '@radix-ui/themes'
+import { Badge, Box, Button, Flex, Heading, IconButton, Popover, Separator, Text, TextField, Tooltip } from '@radix-ui/themes'
 import {
   CalendarIcon,
   ClockIcon,
@@ -9,10 +10,13 @@ import {
   LayersIcon,
   MobileIcon,
   PersonIcon,
+  CheckCircledIcon,
+  ResetIcon,
 } from '@radix-ui/react-icons'
-import { CLIENT, PROJECT, clock, deriveLogs, dur, fixFor, fullDate, logLabel, when } from '../model'
+import { CLIENT, MAIN, clock, deriveLogs, dur, fixFor, fullDate, logLabel, openCount, projectOf, when } from '../model'
 import { EntryFields } from './EntryFields'
-import type { Fixes, IssueId, Log, Plan } from '../model'
+import { ProjectChip } from './ProjectChip'
+import type { Fixes, IssueId, Log, Plan, PlanEdit } from '../model'
 import { ISSUE_COPY, IssueFix } from './IssueFix'
 
 type Common = {
@@ -20,6 +24,8 @@ type Common = {
   now: number
   onApply: (id: IssueId, fix: Fixes[IssueId]) => void
   onUndo: (id: IssueId) => void
+  onPlanEdit?: (id: string, edit: PlanEdit) => void
+  planEdit?: PlanEdit
   children: ReactElement
 }
 type Props = Common & ({ plan: Plan; log?: never; issue?: never } | { log: Log; plan?: never; issue?: IssueId | null })
@@ -44,6 +50,44 @@ const Chip = ({ icon, children }: { icon?: ReactElement; children: React.ReactNo
   <span className="chip">{icon}{children}</span>
 )
 
+export const SparkleIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    <path d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8zM18 13l.9 2.6 2.6.9-2.6.9L18 20l-.9-2.6-2.6-.9 2.6-.9z" />
+  </svg>
+)
+
+// Ask AI about a plan: answers come from the data on this page, nothing is changed
+function AiMenu({ plan, fixes, now }: { plan: Plan; fixes: Fixes; now: number }) {
+  const [answer, setAnswer] = useState<string | null>(null)
+  const name = projectOf(plan.label)?.name ?? 'this plan'
+  const logged = loggedWithin(plan.start, plan.end, fixes, now)
+  const open = openCount(fixes)
+  const qs = [
+    { q: 'How much of this plan did I log?', a: `${dur(logged)} logged of the ${dur(plan.end - plan.start)} planned, ${clock(plan.start)}–${clock(plan.end)}.` },
+    { q: 'Is anything wrong on this day?', a: plan.start >= 1440 ? 'This plan is today. Nothing to fix yet.' : open ? `${open} thing${open > 1 ? 's' : ''} on yesterday still need a look. They're in the panel on the right.` : 'No. Yesterday is right and ready to bill.' },
+  ]
+  return (
+    <Popover.Root onOpenChange={() => setAnswer(null)}>
+      <Tooltip content="Ask AI">
+        <Popover.Trigger>
+          <IconButton size="2" variant="ghost" aria-label="Ask AI about this plan"><SparkleIcon /></IconButton>
+        </Popover.Trigger>
+      </Tooltip>
+      <Popover.Content width="320px" side="bottom" align="start" collisionPadding={12}>
+        <Flex direction="column" gap="2">
+          <Flex align="center" gap="2"><SparkleIcon /><Text size="2" weight="medium">Ask AI about {name}</Text></Flex>
+          {qs.map((x) => (
+            <button key={x.q} className="ai-q" onClick={() => setAnswer(x.a)}>{x.q}</button>
+          ))}
+          {answer && <Box className="ai-a"><Text size="2">{answer}</Text></Box>}
+          <TextField.Root size="2" disabled placeholder={`Ask anything about ${name}…`} aria-label="Ask anything" />
+          <Text size="1" color="gray">Free questions aren't part of this prototype.</Text>
+        </Flex>
+      </Popover.Content>
+    </Popover.Root>
+  )
+}
+
 export function EntryPopover(p: Props) {
   const isPlan = !!p.plan
   const start = isPlan ? p.plan!.start : p.log!.start
@@ -63,25 +107,32 @@ export function EntryPopover(p: Props) {
               {running && <span className="dot" aria-hidden />}
               <Text size="1" weight="bold" color="gray" className="caps">{label}</Text>
             </Flex>
+            <Flex align="center" gap="3">
+            {isPlan && <AiMenu plan={p.plan!} fixes={p.fixes} now={p.now} />}
             <Popover.Close>
               <IconButton size="1" variant="ghost" color="gray" aria-label="Close"><Cross2Icon /></IconButton>
             </Popover.Close>
+            </Flex>
           </Flex>
 
-          <Text size="4" color={isPlan ? undefined : 'gray'}>{isPlan ? PROJECT : 'No description'}</Text>
+          <Text size="4" color={isPlan || p.log?.desc ? undefined : 'gray'}>{isPlan ? p.plan!.title : p.log!.desc ?? 'No description'}</Text>
 
           <Flex gap="2" wrap="wrap">
-            {!isPlan && p.log!.id === 't' ? (
+            {isPlan ? (
+              <EntryFields label={p.plan!.label} at={start} now={p.now} tags={p.plan!.tags ?? []}
+                onToggleTag={(t) => { const ts = p.plan!.tags ?? []; p.onPlanEdit?.(p.plan!.id, { tags: ts.includes(t) ? ts.filter((x) => x !== t) : [...ts, t] }) }}
+                onPick={(l) => p.onPlanEdit?.(p.plan!.id, { label: l })} onRemove={() => p.onPlanEdit?.(p.plan!.id, { label: null })} />
+            ) : !isPlan && p.log!.id === 't' ? (
               <>
                 <EntryFields label={logLabel(p.log!)} task={p.log!.task} at={990} now={p.now} onPick={(l, t) => p.onApply('project', fixFor(l, t))} onRemove={() => p.onUndo('project')} />
               </>
             ) : !isPlan && p.log!.otherProject ? (
-              <Chip icon={<LayersIcon aria-hidden />}>{p.log!.otherProject}</Chip>
+              <><ProjectChip label={p.log!.otherProject} />{projectOf(p.log!.otherProject)?.client && <Chip icon={<PersonIcon aria-hidden />}>{projectOf(p.log!.otherProject)!.client}</Chip>}</>
             ) : noProject ? (
               <span className="chip warn"><LayersIcon aria-hidden />No project</span>
             ) : (
               <>
-                <Chip icon={<LayersIcon aria-hidden />}>{PROJECT}</Chip>
+                <ProjectChip label={MAIN} />
                 <Chip icon={<PersonIcon aria-hidden />}>{CLIENT}</Chip>
                 <Chip>$ Billable</Chip>
               </>
@@ -95,7 +146,20 @@ export function EntryPopover(p: Props) {
           </Flex>
 
           {isPlan ? (
-            <Text size="2" color="gray">Logged in this time: {dur(loggedWithin(start, end, p.fixes, p.now))} of {dur(end - start)}</Text>
+<>
+  <Text size="2" color="gray">Logged in this time: {dur(loggedWithin(start, end, p.fixes, p.now))} of {dur(end - start)}</Text>
+  <Separator size="4" />
+  {p.plan!.logged ? (
+    <Flex align="center" justify="between" gap="2">
+      <Flex align="center" gap="2"><CheckCircledIcon color="var(--grass-10)" /><Text size="2">{p.planEdit?.logged ? 'Logged' : 'Logged · yesterday is right'}</Text></Flex>
+      {p.planEdit?.logged && <Button size="1" variant="ghost" onClick={() => p.onPlanEdit?.(p.plan!.id, { logged: false })}><ResetIcon /> Undo</Button>}
+    </Flex>
+  ) : (
+    <Flex justify="end">
+      <Button size="2" variant="outline" color="gray" onClick={() => p.onPlanEdit?.(p.plan!.id, { logged: true })}>Log time</Button>
+    </Flex>
+  )}
+</>
           ) : (
             <Flex align="center" gap="2" wrap="wrap">
               <span className="info-line">

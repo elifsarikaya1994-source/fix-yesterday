@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Badge, Button, Flex, RadioGroup, Select, Text, TextField, Tooltip } from '@radix-ui/themes'
-import { CalendarIcon, CheckCircledIcon, ClockIcon, DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
-import { ProjectPicker } from './ProjectPicker'
+import { AlertDialog, Badge, Button, Checkbox, Flex, RadioGroup, Select, Text, TextField, Tooltip } from '@radix-ui/themes'
+import { CheckCircledIcon, ClockIcon, DesktopIcon, MobileIcon, ResetIcon, TrashIcon } from '@radix-ui/react-icons'
+import { ProjectField } from './ProjectChip'
 import { Wheel } from './Wheel'
-import { CLIENT, NOW, PLANS, PROJECT, dayOption, fixFor, describeFix, parseClock, when } from '../model'
+import { MAIN, NOW, PROJECT, dayOption, fixFor, describeFix, parseClock, projectOf, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 
 type Props = {
@@ -28,42 +28,68 @@ export const ISSUE_COPY: Record<IssueId, { title: string; doneTitle: string; bod
     title: 'Timer has no project',
     doneTitle: 'Phone timer project',
     body: (now) => (
-      <span className="info-lines">
-        <span className="info-line"><MobileIcon aria-hidden /> No project · started on iPhone · {when(990, now)}</span>
-        <span className="info-line"><CalendarIcon aria-hidden /> Planned then · {PLANS[1].label}</span>
-      </span>
+      <span className="info-line"><MobileIcon aria-hidden /> No project · started on iPhone · {when(990, now)}</span>
     ),
   },
   overlap: {
     title: '20 min counted twice',
     doneTitle: 'Overlapping logs',
-body: () => (
-  <span className="info-lines">
-    <span className="info-line"><DesktopIcon aria-hidden /> 13:00–14:10 · Web</span>
-    <span className="info-line"><MobileIcon aria-hidden /> 13:50–14:30 · iPhone</span>
-    <span className="info-line overlap-line">Overlap 13:50–14:10</span>
-  </span>
-),
+    body: () => (
+      <span className="info-lines">
+        <span className="info-line"><DesktopIcon aria-hidden /> 13:00–14:10 · Web</span>
+        <span className="info-line"><MobileIcon aria-hidden /> 13:50–14:30 · iPhone</span>
+        <span className="info-line overlap-line">Overlap 13:50–14:10</span>
+      </span>
+    ),
   },
   gap: {
     title: 'Nothing logged, 14:30–16:30',
     doneTitle: 'Gap 14:30–16:30',
-body: () => (
-  <span className="info-line"><CalendarIcon aria-hidden /> Planned · {PLANS[1].label}</span>
-),
+    body: () => (
+      <span className="info-line"><CalendarDot /> Planned · {MAIN}</span>
+    ),
   },
+}
+
+function CalendarDot() {
+  return <span className="cal-dot" style={{ background: projectOf(MAIN)?.color }} aria-hidden />
+}
+
+const PlanTag = ({ hidden }: { hidden?: boolean }) =>
+  hidden ? null : (
+    <Tooltip content={`From your plan: ${MAIN}, 15:00–17:00`}>
+      <Badge size="1" variant="soft" className="option-tag">From plan</Badge>
+    </Tooltip>
+  )
+
+// One option of a choice; what belongs to it opens right under it
+function Option({ value, label, tag, children, open }: { value: string; label: string; tag?: ReactNode; children?: ReactNode; open: boolean }) {
+  return (
+    <>
+      <RadioGroup.Item value={value}>
+        <Flex gap="2" align="center" className="option-row">
+          <Text size="2" className="option-label">{label}</Text>
+          {tag}
+        </Flex>
+      </RadioGroup.Item>
+      {open && children && <div className="option-body">{children}</div>}
+    </>
+  )
 }
 
 export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel }: Props) {
   const current = fixes[id]
-  const [choice, setChoice] = useState<string>(id === 'timer' ? 'plan' : id === 'overlap' ? 'merge' : 'plan')
+  const [choice, setChoice] = useState<string>(id === 'overlap' ? 'merge' : id === 'project' ? 'pick' : 'plan')
   const [endTime, setEndTime] = useState('17:00')
   const [wheelEnd, setWheelEnd] = useState(17 * 60)
   // Days the timer ran on, from the day it started up to today
   const timerDays = Array.from({ length: Math.floor(NOW / 1440) - Math.floor(990 / 1440) + 1 }, (_, i) => Math.floor(990 / 1440) + i)
   const [endDay, setEndDay] = useState(String(timerDays[0]))
-  const [gapStart, setGapStart] = useState('14:30')
-  const [gapEnd, setGapEnd] = useState('15:30')
+  // The project choice starts on the plan's project: a hint you can change
+  const [pick, setPick] = useState<{ label: string; task?: string } | null>({ label: MAIN })
+  const [other, setOther] = useState<{ label: string; task?: string } | null>(null)
+  const [desc, setDesc] = useState('')
+  const [updatePlan, setUpdatePlan] = useState(true)
   const [error, setError] = useState('')
 
   if (current) {
@@ -80,116 +106,133 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel }: Props) {
     )
   }
 
+  const stopAt = (() => {
+    if (wheel) return wheelEnd
+    const t = parseClock(endTime)
+    return t === null ? null : Number(endDay) * 1440 + t
+  })()
+
   function apply() {
     setError('')
     if (id === 'timer') {
-      if (choice === 'plan') return onApply('timer', { kind: 'plan' })
-      if (choice === 'delete') return onApply('timer', { kind: 'delete' })
-      const t = parseClock(endTime)
-      const end = wheel ? wheelEnd : t === null ? null : Number(endDay) * 1440 + t
-      if (end === null || end <= 990 || end > NOW) return setError(`Pick a time between ${when(990)} and now.`)
-      return onApply('timer', { kind: 'custom', end })
+      if (stopAt === null || stopAt <= 990 || stopAt > NOW) return setError(`Pick a time between ${when(990)} and now.`)
+      return onApply('timer', stopAt === 17 * 60 ? { kind: 'plan' } : { kind: 'custom', end: stopAt })
     }
-    if (id === 'project') return onApply('project', { kind: choice as 'plan' | 'none' })
-    if (id === 'overlap') {
-      return onApply('overlap', { kind: choice as 'merge' | 'trim' | 'keep' })
+    if (id === 'project') {
+      if (choice === 'none') return onApply('project', { kind: 'none' })
+      if (!pick) return setError('Pick a project first.')
+      return onApply('project', fixFor(pick.label, pick.task))
     }
+    if (id === 'overlap') return onApply('overlap', { kind: choice as 'merge' | 'trim' | 'trimFirst' | 'keep' })
     if (choice === 'plan') return onApply('gap', { kind: 'plan' })
-    if (choice === 'empty') return onApply('gap', { kind: 'empty' })
-    const s = parseClock(gapStart)
-    const e = parseClock(gapEnd)
-    if (s === null || e === null || s < 870 || e > 990 || e <= s) {
-      return setError('Use a range between 14:30 and 16:30.')
-    }
-    return onApply('gap', { kind: 'custom', start: s, end: e })
+    if (choice === 'adjust') return onApply('gap', { kind: 'adjust' })
+    if (!other) return setError('Pick a project for it.')
+    return onApply('gap', { kind: 'other', label: other.label, task: other.task, desc: desc.trim() || undefined, updatePlan: other.label !== MAIN && updatePlan })
   }
 
-  // The plan the suggestion comes from, named so the person can tell which plan it is
-  const planTag = `From plan "${PLANS[1].label}"`
-  const options: Record<IssueId, { value: string; label: string; suggested?: boolean; tag?: string }[]> = {
-    timer: [
-      { value: 'plan', label: `Stop at ${when(17 * 60)}`, suggested: true, tag: planTag },
-      { value: 'custom', label: 'Stop at another time' },
-      { value: 'delete', label: 'Delete this timer' },
-    ],
-    project: [
-      { value: 'plan', label: `Assign to ${CLIENT}`, suggested: true, tag: planTag },
-      { value: 'pick', label: 'Pick another project' },
-      { value: 'none', label: 'Leave it without a project' },
-    ],
-    overlap: [
-      { value: 'merge', label: 'Merge into 13:00–14:30', suggested: true, tag: 'Suggested' },
-      { value: 'trim', label: 'Keep both, start the second at 14:10' },
-      { value: 'keep', label: 'Keep both as they are' },
-    ],
-    gap: [
-      { value: 'plan', label: `Add 14:30–16:30 to ${PROJECT}`, suggested: true },
-      { value: 'custom', label: 'Add part of it' },
-      { value: 'empty', label: "Leave it empty, I wasn't working" },
-    ],
+  const err = error && <Text size="1" color="red" role="alert">{error}</Text>
+  const applyBtn = <Button size="2" onClick={apply}>Apply</Button>
+
+  // Timer: one stop time, set to the plan's end; delete sits apart and asks first
+  if (id === 'timer') {
+    return (
+      <Flex direction="column" gap="3">
+        <Flex direction="column" gap="1">
+          <Flex align="center" gap="2">
+            <Text as="label" size="2" weight="medium" htmlFor="timer-end">Stop at</Text>
+            {stopAt === 17 * 60 && <PlanTag hidden={noTags} />}
+          </Flex>
+          {wheel ? (
+            <Wheel value={wheelEnd} min={991} max={NOW} now={NOW} onChange={(v) => { setWheelEnd(v); setError('') }} />
+          ) : (
+            <Flex align="center" gap="2" wrap="nowrap" className="stop-row">
+              <Select.Root size="2" value={endDay} onValueChange={(v) => { setEndDay(v); setError('') }}>
+                <Select.Trigger aria-label="Day" />
+                <Select.Content position="popper">
+                  {timerDays.map((d) => <Select.Item key={d} value={String(d)}>{dayOption(d * 1440)}</Select.Item>)}
+                </Select.Content>
+              </Select.Root>
+              <TextField.Root id="timer-end" type="time" size="2" value={endTime} onChange={(e) => { setEndTime(e.target.value); setError('') }}>
+                <TextField.Slot side="right">
+                  <ClockIcon className="time-icon" aria-hidden onClick={() => { const el = document.getElementById('timer-end') as HTMLInputElement | null; try { el?.showPicker() } catch { el?.focus() } }} />
+                </TextField.Slot>
+              </TextField.Root>
+            </Flex>
+          )}
+        </Flex>
+        {err}
+        <Flex justify="between" align="center">
+          <AlertDialog.Root>
+            <AlertDialog.Trigger>
+              <Button size="2" variant="soft" color="red"><TrashIcon aria-hidden /> Delete</Button>
+            </AlertDialog.Trigger>
+            <AlertDialog.Content maxWidth="400px">
+              <AlertDialog.Title>Delete this timer?</AlertDialog.Title>
+              <AlertDialog.Description size="2">
+                The log that started {when(990)} is removed on every device. You can undo this right after.
+              </AlertDialog.Description>
+              <Flex gap="3" mt="4" justify="end">
+                <AlertDialog.Cancel><Button variant="soft" color="gray">Cancel</Button></AlertDialog.Cancel>
+                <AlertDialog.Action><Button color="red" onClick={() => onApply('timer', { kind: 'delete' })}>Delete timer</Button></AlertDialog.Action>
+              </Flex>
+            </AlertDialog.Content>
+          </AlertDialog.Root>
+          {applyBtn}
+        </Flex>
+      </Flex>
+    )
   }
+
+  const radio = (children: ReactNode) => (
+    <RadioGroup.Root size="2" value={choice} onValueChange={(v) => { setChoice(v); setError('') }}>{children}</RadioGroup.Root>
+  )
 
   return (
     <Flex direction="column" gap="3">
-      <RadioGroup.Root size="2" value={choice} onValueChange={(v) => { setChoice(v); setError('') }}>
-        {options[id].map((o) => (
-          <RadioGroup.Item key={o.value} value={o.value}>
-            <Flex gap="2" align="center" className="option-row">
-              <Text size="2" className="option-label">{o.label}</Text>
-              {o.suggested && o.tag && !noTags && <Tooltip content={o.tag}><Badge size="1" variant="soft" className="option-tag">{o.tag}</Badge></Tooltip>}
-            </Flex>
-          </RadioGroup.Item>
-        ))}
-      </RadioGroup.Root>
-
-      {id === 'timer' && choice === 'custom' && wheel && (
-        <Wheel value={wheelEnd} min={991} max={NOW} now={NOW} onChange={(v) => { setWheelEnd(v); setError('') }} />
-      )}
-      {id === 'timer' && choice === 'custom' && !wheel && (
-        <Flex direction="column" gap="1">
-          <Text as="label" size="2" weight="medium" htmlFor="timer-end">Stop at</Text>
-          <Flex align="center" gap="2" wrap="nowrap" className="stop-row">
-<Select.Root size="2" value={endDay} onValueChange={(v) => { setEndDay(v); setError('') }}>
-  <Select.Trigger aria-label="Day" />
-  <Select.Content position="popper">
-    {timerDays.map((d) => <Select.Item key={d} value={String(d)}>{dayOption(d * 1440)}</Select.Item>)}
-  </Select.Content>
-</Select.Root>
-<TextField.Root id="timer-end" type="time" size="2" value={endTime}
-  onChange={(e) => { setEndTime(e.target.value); setError('') }}>
-  <TextField.Slot side="right">
-    <ClockIcon className="time-icon" aria-hidden onClick={() => { const el = document.getElementById('timer-end') as HTMLInputElement | null; try { el?.showPicker() } catch { el?.focus() } }} />
-  </TextField.Slot>
-</TextField.Root>
+      {id === 'project' && radio(<>
+        <Option value="pick" label="Pick a project" open={choice === 'pick'}>
+          <Flex align="center" gap="2" wrap="wrap">
+            <ProjectField label={pick?.label ?? null} task={pick?.task} at={990} now={NOW} onPick={(l, t) => { setPick({ label: l, task: t }); setError('') }} onRemove={() => setPick(null)} />
+            {pick?.label === MAIN && <PlanTag hidden={noTags} />}
           </Flex>
-        </Flex>
-      )}
-      {id === 'gap' && choice === 'custom' && (
-        <Flex align="center" gap="2" wrap="wrap">
-          <TextField.Root aria-label="From" type="time" size="2" value={gapStart}
-            onChange={(e) => { setGapStart(e.target.value); setError('') }} />
-          <Text size="2">to</Text>
-          <TextField.Root aria-label="To" type="time" size="2" value={gapEnd}
-            onChange={(e) => { setGapEnd(e.target.value); setError('') }} />
-        </Flex>
-      )}
-      {id === 'timer' && choice === 'delete' && (
-        <Text size="1" color="gray">The log that started {when(990)} is removed on every device.</Text>
-      )}
-      {id === 'project' && choice === 'pick' && (
-        <ProjectPicker at={990} now={NOW} onPick={(label, task) => onApply('project', fixFor(label, task))} />
-      )}
-      {id === 'project' && choice === 'none' && (
-        <Text size="1" color="gray">It won't count toward any client's bill.</Text>
-      )}
-      {id === 'overlap' && choice === 'keep' && (
-        <Text size="1" color="gray">Your total will still count 13:50–14:10 twice.</Text>
-      )}
-      {error && <Text size="1" color="red" role="alert">{error}</Text>}
+        </Option>
+        <Option value="none" label="Leave it without a project" open={choice === 'none'}>
+          <Text size="1" color="gray">It won't count toward any client's bill.</Text>
+        </Option>
+      </>)}
 
-      {!(id === 'project' && choice === 'pick') && <Flex justify="end">
-        <Button size="2" onClick={apply}>Apply</Button>
-      </Flex>}
+      {id === 'overlap' && radio(<>
+        <Option value="merge" label="Merge into 13:00–14:30" open={false} tag={<Badge size="1" variant="soft" className="option-tag">Suggested</Badge>} />
+        <Option value="trim" label="Keep both, start the second at 14:10" open={false} />
+        <Option value="trimFirst" label="Keep both, end the first at 13:50" open={false} />
+        <Option value="keep" label="Keep both as they are" open={choice === 'keep'}>
+          <Text size="1" color="gray">Your total will still count 13:50–14:10 twice.</Text>
+        </Option>
+      </>)}
+
+      {id === 'gap' && radio(<>
+        <Option value="plan" label={`Add 14:30–16:30 to ${PROJECT}`} open={false} tag={<PlanTag hidden={noTags} />} />
+        <Option value="other" label="Add another entry" open={choice === 'other'}>
+          <Flex direction="column" gap="2">
+            <TextField.Root size="2" placeholder="What were you doing?" value={desc} onChange={(e) => setDesc(e.target.value)} aria-label="Description" />
+            <Flex><ProjectField label={other?.label ?? null} task={other?.task} at={870} now={NOW} onPick={(l, t) => { setOther({ label: l, task: t }); setError('') }} onRemove={() => setOther(null)} /></Flex>
+            {other && other.label !== MAIN && (
+              <Text as="label" size="2">
+                <Flex gap="2" align="start">
+                  <Checkbox checked={updatePlan} onCheckedChange={(v) => setUpdatePlan(v === true)} mt="1" />
+                  <span>Change the plan on the calendar to {projectOf(other.label)?.name} too</span>
+                </Flex>
+              </Text>
+            )}
+          </Flex>
+        </Option>
+        <Option value="adjust" label="Adjust plans accordingly" open={choice === 'adjust'}>
+          <Text size="1" color="gray">I wasn't working then. The plans become 13:00–14:30 and 16:30–17:00, and nothing is logged 14:30–16:30.</Text>
+        </Option>
+      </>)}
+
+      {err}
+      <Flex justify="end">{applyBtn}</Flex>
     </Flex>
   )
 }

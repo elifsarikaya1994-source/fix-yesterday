@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Flex, SegmentedControl, Text } from '@radix-ui/themes'
 import { DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
-import { EMPTY, ISSUE_ORDER, NOW, SUGGESTED, describeFix } from './model'
-import type { Fixes, IssueId } from './model'
+import { EMPTY, ISSUE_ORDER, NOW, SUGGESTED, derivePlans, describeFix } from './model'
+import type { Fixes, IssueId, PlanEdit, PlanEdits } from './model'
 import { WebApp } from './components/WebApp'
 import { Phone } from './components/Phone'
 import { Start } from './components/Start'
@@ -31,6 +31,8 @@ export default function App() {
   const [synced, setSynced] = useState(false)
   const [remind, setRemind] = useState(false)
   const [tags, setTags] = useState<string[]>([])
+  const [planEdits, setPlanEdits] = useState<PlanEdits>({})
+  const editPlan = (id: string, e: PlanEdit) => setPlanEdits((m) => ({ ...m, [id]: { ...m[id], ...e } }))
   const toggleTag = (t: string) => setTags((ts) => (ts.includes(t) ? ts.filter((x) => x !== t) : [...ts, t]))
   const [seconds, setSeconds] = useState(0)
   const phoneRef = useRef(phoneFixes)
@@ -77,6 +79,7 @@ export default function App() {
     setFixes(EMPTY)
     setRemind(false)
     setTags([])
+    setPlanEdits({})
     setNotice('')
     setSynced(false)
     setDevice(null)
@@ -122,6 +125,9 @@ export default function App() {
           onApplyAll={applyAll}
           syncing={syncing}
           synced={synced}
+          plans={derivePlans(fixes, planEdits)}
+          planEdits={planEdits}
+          onPlanEdit={editPlan}
         />
       ) : (
         <main className="phone-stage">

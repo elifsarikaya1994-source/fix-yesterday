@@ -319,9 +319,6 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
                   <span className="info-line"><MobileIcon aria-hidden /><Text size="2">Started on iPhone · {when(990, now)}{overnight?.noProject ? ' · No project' : ''}</Text></span>
                   <span className="info-line"><ExclamationTriangleIcon aria-hidden /><Text size="2">Plan ended {when(PLAN_END_YESTERDAY, now)}, timer still running</Text></span>
                   <IssueFix id="timer" fixes={fixes} noTags wheel onApply={(id, fix) => { onApply(id, fix); setSheet(null) }} onUndo={onUndo} />
-                  {overnight?.noProject && (
-                    <Button size="2" color="amber" variant="soft" onClick={assign}>Assign to {CLIENT} (from plan)</Button>
-                  )}
                 </div>
               )}
 
@@ -343,7 +340,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
                 {sheet === 'fresh' && fresh && editStart && (
                   <Wheel value={fresh.start} min={Math.floor(now / 1440) * 1440 - 6 * 1440} max={now} now={now} onChange={(v) => setFresh({ ...fresh, start: v })} />
                 )}
-                {sheet === 'overnight' && <Text as="p" size="1" color="gray" mt="2">To change when it stopped, use "Stop at another time" above.</Text>}
+                {sheet === 'overnight' && <Text as="p" size="1" color="gray" mt="2">To change when it stopped, use "Stop at" above.</Text>}
               </div>
 
               <div className="ph-ring" aria-hidden>

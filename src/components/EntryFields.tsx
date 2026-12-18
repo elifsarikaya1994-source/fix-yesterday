@@ -11,8 +11,10 @@ const TagIcon = () => (
 )
 
 // Tags: a dashed button when empty, chips with × once picked
-export function TagsField() {
-  const { tags, toggle } = useTags()
+export function TagsField({ value, onToggle }: { value?: string[]; onToggle?: (t: string) => void } = {}) {
+  const ctx = useTags()
+  const tags = value ?? ctx.tags
+  const toggle = onToggle ?? ctx.toggle
   return (
     <Popover.Root>
       {tags.map((t) => (
@@ -48,14 +50,14 @@ type Props = {
 }
 
 // The fields of a time log, in one order everywhere: project (and task), client, tags, billable
-export function EntryFields({ label, task, at, now, onPick, onRemove }: Props) {
+export function EntryFields({ label, task, at, now, onPick, onRemove, tags, onToggleTag }: Props & { tags?: string[]; onToggleTag?: (t: string) => void }) {
   const p = PROJECTS.find((x) => projectLabel(x) === label)
   const billable = !!p?.client
   return (
     <>
       <ProjectField label={label} task={task} at={at} now={now} onPick={onPick} onRemove={onRemove} />
       {p?.client && <span className="chip"><PersonIcon aria-hidden />{p.client}</span>}
-      <TagsField />
+      <TagsField value={tags} onToggle={onToggleTag} />
       <Tooltip content={billable ? 'Billable: the project has a client' : 'Pick a project with a client to bill this time'}>
         <span className={billable ? 'chip billable' : 'chip dashed'} aria-label={billable ? 'Billable' : 'Not billable'}>$ {billable ? 'Billable' : ''}</span>
       </Tooltip>

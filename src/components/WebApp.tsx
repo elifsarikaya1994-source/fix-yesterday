@@ -17,7 +17,7 @@ import {
 import { ProjectField } from './ProjectChip'
 import { EntryFields } from './EntryFields'
 import { deriveLogs, fixFor, logLabel, activeIssues, describeFix, openCount, stopwatch, when } from '../model'
-import type { Fixes, IssueId } from '../model'
+import type { Fixes, IssueId, Plan, PlanEdit, PlanEdits } from '../model'
 import { Calendar } from './Calendar'
 import { FixPanel } from './FixPanel'
 import { Sidebar } from './Sidebar'
@@ -37,6 +37,9 @@ type Props = {
   onApplyAll: () => void
   syncing: boolean
   synced: boolean
+  plans: Plan[]
+  planEdits: PlanEdits
+  onPlanEdit: (id: string, edit: PlanEdit) => void
 }
 
 type View = 'calendar' | 'list' | 'timesheet'
@@ -165,7 +168,7 @@ const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
 
         <div className={panel ? 'web-content' : 'web-content no-panel'}>
           <section className="web-cal" aria-label="Calendar">
-            {view === 'calendar' && <Calendar {...issue} days={days} compact={range === 'week'} />}
+            {view === 'calendar' && <Calendar {...issue} days={days} compact={range === 'week'} plans={p.plans} planEdits={p.planEdits} onPlanEdit={p.onPlanEdit} />}
             {view === 'list' && <ListView {...issue} days={days} />}
             {view === 'timesheet' && <Timesheet fixes={p.fixes} now={p.now} days={days} />}
           </section>

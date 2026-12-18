@@ -297,3 +297,28 @@ button.chip:not(.outline) { background: var(--accent-3); color: var(--accent-12)
 .stop-row > .rt-TextFieldRoot { width: 120px; }
 .stop-row input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
 .time-icon { cursor: pointer; color: var(--gray-11); }
+
+/* Plans: the project's color, dashed while planned, filled once logged */
+.block.plan { --pc: var(--accent-10); border: 1px dashed color-mix(in srgb, var(--pc) 55%, transparent); background: color-mix(in srgb, var(--pc) 9%, var(--color-panel-solid)); color: color-mix(in srgb, var(--pc) 85%, black); padding: 3px 5px; gap: 1px; }
+.block.plan.logged { border-style: solid; background: color-mix(in srgb, var(--pc) 24%, var(--color-panel-solid)); }
+.compact .block.plan { padding: 2px 3px; }
+.plan-title, .plan-proj { display: block; font-size: 11px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-title { font-weight: 700; }
+.plan-proj { opacity: 0.85; }
+.plan-meta { margin-top: auto; display: flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.plan-meta svg { width: 11px; height: 11px; flex: none; }
+.plan-tag { margin-left: auto; }
+.block.log { background: var(--pc, var(--accent-9)); border-color: color-mix(in srgb, var(--pc, var(--accent-10)) 80%, black); }
+.block.running:not(.no-project) { background: repeating-linear-gradient(180deg, var(--pc, var(--accent-9)), var(--pc, var(--accent-9)) 70%, color-mix(in srgb, var(--pc, var(--accent-9)) 50%, white)); }
+
+/* Review panel: heading and the apply-all button sit on the panel itself */
+.panel-head { padding: 4px 2px 8px; }
+.panel-foot { position: sticky; bottom: -80px; margin: 4px -20px -80px; padding: 16px 20px 96px; background: var(--gray-1); border-top: 1px solid var(--gray-5); }
+.apply-all { width: 100%; }
+.num.sm { width: 16px; height: 16px; font-size: 10px; flex: none; }
+.cal-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.option-body { margin: -2px 0 6px 26px; }
+.ai-q { all: unset; cursor: pointer; padding: 6px 8px; border-radius: var(--radius-2); font-size: 14px; }
+.ai-q:hover, .ai-q:focus-visible { background: var(--gray-3); }
+.ai-a { padding: 8px 10px; border-radius: var(--radius-2); background: var(--accent-2); }
+.block.log.running { border-color: var(--amber-9); }

@@ -10,9 +10,11 @@ export type Log = {
   noProject?: boolean // no project picked yet
   otherProject?: string // picked a project other than the planned one
   task?: string
+  desc?: string // what the person typed for it
 }
 
-export type Plan = { id: string; start: number; end: number; label: string }
+// label: the project ("Name · Client"), or null for no project. logged: the plan is done
+export type Plan = { id: string; start: number; end: number; label: string | null; title: string; logged?: boolean; tags?: string[] }
 
 export const CLIENT = 'Client A'
 export const PROJECT = 'Website redesign'
@@ -28,11 +30,14 @@ export const projectLabel = (p: Project) => `${p.name} · ${p.client ?? 'No clie
 export const MAIN = projectLabel(PROJECTS[0])
 
 export const PLANS: Plan[] = [
-  { id: 'p1', start: 13 * 60, end: 15 * 60, label: MAIN },
-  { id: 'p2', start: 15 * 60, end: 17 * 60, label: MAIN },
+  { id: 'p1', start: 13 * 60, end: 15 * 60, label: MAIN, title: 'Wireframes' },
+  { id: 'p2', start: 15 * 60, end: 17 * 60, label: MAIN, title: 'Homepage build' },
   // Today (Fri): lets the phone offer "link to a plan in the next 5 hours"
-  { id: 'p3', start: 1440 + 10 * 60, end: 1440 + 12 * 60, label: MAIN },
+  { id: 'p3', start: 1440 + 10 * 60, end: 1440 + 12 * 60, label: MAIN, title: 'Homepage build' },
 ]
+
+export const projectOf = (label: string | null | undefined) => PROJECTS.find((p) => projectLabel(p) === label)
+export const colorOf = (label: string | null | undefined) => projectOf(label)?.color ?? 'var(--gray-9)'
 
 // "This morning": Fri 18 Dec, 09:12
 export const NOW = 24 * 60 + 9 * 60 + 12
@@ -63,12 +68,14 @@ export function fullDate(m: number) {
 }
 
 export type TimerFix = { kind: 'plan' } | { kind: 'custom'; end: number } | { kind: 'delete' }
-export type OverlapFix = { kind: 'merge' } | { kind: 'trim' } | { kind: 'keep' }
+export type OverlapFix = { kind: 'merge' } | { kind: 'trim' } | { kind: 'trimFirst' } | { kind: 'keep' }
 export type ProjectFix = { kind: 'plan'; task?: string } | { kind: 'other'; label: string; task?: string } | { kind: 'none' }
 // What the picker returns, as a fix: the plan's project, or another one
 export const fixFor = (label: string, task?: string): ProjectFix =>
   label === MAIN ? { kind: 'plan', task } : { kind: 'other', label, task }
-export type GapFix = { kind: 'plan' } | { kind: 'custom'; start: number; end: number } | { kind: 'empty' }
+// plan: log the gap on the planned project. other: log it as something else (and maybe change the plan too).
+// adjust: nothing was worked, so the plans move to what happened.
+export type GapFix = { kind: 'plan' } | { kind: 'other'; label: string; task?: string; desc?: string; updatePlan: boolean } | { kind: 'adjust' }
 
 export type Fixes = {
   timer: TimerFix | null
@@ -95,6 +102,9 @@ export function deriveLogs(f: Fixes): Log[] {
   } else if (f.overlap?.kind === 'trim') {
     logs.push({ id: 'a', start: 780, end: 850, source: 'web' })
     logs.push({ id: 'b', start: 850, end: 870, source: 'iPhone', note: 'Trimmed' })
+  } else if (f.overlap?.kind === 'trimFirst') {
+    logs.push({ id: 'a', start: 780, end: 830, source: 'web', note: 'Trimmed' })
+    logs.push({ id: 'b', start: 830, end: 870, source: 'iPhone' })
   } else {
     logs.push({ id: 'a', start: 780, end: 850, source: 'web' })
     logs.push({ id: 'b', start: 830, end: 870, source: 'iPhone' })
@@ -102,8 +112,10 @@ export function deriveLogs(f: Fixes): Log[] {
 
   if (f.gap?.kind === 'plan') {
     logs.push({ id: 'g', start: 870, end: 990, source: 'web', note: 'Added from plan' })
-  } else if (f.gap?.kind === 'custom') {
-    logs.push({ id: 'g', start: f.gap.start, end: f.gap.end, source: 'web', note: 'Added' })
+  } else if (f.gap?.kind === 'other') {
+    const g: Log = { id: 'g', start: 870, end: 990, source: 'web', note: 'Added', desc: f.gap.desc, task: f.gap.task }
+    if (f.gap.label !== MAIN) g.otherProject = f.gap.label
+    logs.push(g)
   }
 
   if (!f.timer) {
@@ -124,6 +136,44 @@ export function deriveLogs(f: Fixes): Log[] {
 }
 
 export const logLabel = (l: Log) => (l.noProject ? null : l.otherProject ?? MAIN)
+
+export type PlanEdit = { label?: string | null; logged?: boolean; tags?: string[] }
+export type PlanEdits = Record<string, PlanEdit>
+
+// The plans as the calendar shows them. Fixing yesterday can change them:
+// "adjust" moves them to what happened, "other" with updatePlan puts the other project in the plan,
+// and once yesterday is right its plans are done, and neighbours on the same project become one.
+export function derivePlans(f: Fixes, edits: PlanEdits): Plan[] {
+  let ps: Plan[] = PLANS.map((p) => ({
+    ...p,
+    label: edits[p.id]?.label !== undefined ? edits[p.id]!.label! : p.label,
+    logged: !!edits[p.id]?.logged,
+    tags: edits[p.id]?.tags ?? [],
+  }))
+  const tEnd = f.timer?.kind === 'custom' && f.timer.end < 1440 ? f.timer.end : 1020
+  if (f.gap?.kind === 'adjust') {
+    ps = ps.flatMap((p) =>
+      p.id === 'p1' ? [{ ...p, end: 870 }] : p.id === 'p2' ? (f.timer?.kind === 'delete' ? [] : [{ ...p, start: 990, end: Math.max(tEnd, 1005) }]) : [p])
+  } else if (f.gap?.kind === 'other' && f.gap.updatePlan) {
+    const g = f.gap
+    ps = ps.flatMap((p) =>
+      p.id === 'p1' ? [{ ...p, end: 870 }]
+        : p.id === 'p2' ? [{ ...p, id: 'pg', start: 870, end: 990, label: g.label, title: g.desc || 'Untitled' }, { ...p, start: 990 }]
+        : [p])
+  }
+  if (allFixed(f)) {
+    ps = ps.map((p) => (p.start < 1440 ? { ...p, logged: true } : p))
+    const out: Plan[] = []
+    for (const p of [...ps].sort((a, b) => a.start - b.start)) {
+      const prev = out[out.length - 1]
+      if (prev && prev.end === p.start && prev.label === p.label && p.start < 1440) {
+        out[out.length - 1] = { ...prev, end: p.end, title: prev.title === p.title ? prev.title : `${prev.title}, ${p.title}` }
+      } else out.push(p)
+    }
+    ps = out
+  }
+  return ps
+}
 
 export const duration = (l: Log, now: number) => (l.end ?? now) - l.start
 
@@ -193,11 +243,12 @@ export function describeFix(id: IssueId, f: Fixes): string {
     if (!o) return ''
     if (o.kind === 'merge') return 'Merged into 13:00–14:30'
     if (o.kind === 'trim') return 'Second log now starts at 14:10'
+    if (o.kind === 'trimFirst') return 'First log now ends at 13:50'
     return 'Kept both as they are'
   }
   const g = f.gap
   if (!g) return ''
   if (g.kind === 'plan') return `Added 14:30–16:30 to ${MAIN}`
-  if (g.kind === 'custom') return `Added ${clock(g.start)}–${clock(g.end)}`
-  return 'Left empty'
+  if (g.kind === 'other') return `Added 14:30–16:30 to ${projectOf(g.label)?.name ?? g.label}${g.desc ? ` · ${g.desc}` : ''}${g.updatePlan ? ' · plan changed' : ''}`
+  return 'Plans changed to what happened'
 }

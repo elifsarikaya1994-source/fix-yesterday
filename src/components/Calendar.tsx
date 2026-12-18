@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { Badge, Flex, Text } from '@radix-ui/themes'
-import { DesktopIcon, ExclamationTriangleIcon, MobileIcon } from '@radix-ui/react-icons'
-import { PLANS, clock, dur, isOpen, openCount, when } from '../model'
-import type { Fixes, IssueId } from '../model'
+import { CalendarIcon, CheckCircledIcon, DesktopIcon, ExclamationTriangleIcon, MobileIcon } from '@radix-ui/react-icons'
+import { clock, colorOf, dur, isOpen, logLabel, openCount, projectLabel, projectOf, when } from '../model'
+import type { Fixes, IssueId, Plan, PlanEdit, PlanEdits } from '../model'
 import { DAY, YESTERDAY, dayNum, dayTotal, piecesOn, relative, weekday } from '../week'
 import type { Piece } from '../week'
 import { IssuePopover } from './IssuePopover'
@@ -17,6 +17,9 @@ type Props = {
   compact: boolean
   onApply: (id: IssueId, fix: Fixes[IssueId]) => void
   onUndo: (id: IssueId) => void
+  plans: Plan[]
+  planEdits: PlanEdits
+  onPlanEdit: (id: string, edit: PlanEdit) => void
 }
 
 function lanes(pieces: Piece[]) {
@@ -31,7 +34,7 @@ function lanes(pieces: Piece[]) {
   })
 }
 
-export function Calendar({ fixes, now, days, compact, onApply, onUndo }: Props) {
+export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, planEdits, onPlanEdit }: Props) {
   // The week view uses a tighter vertical scale so more of the day fits.
   const px = compact ? 0.6 : 1
   const y = (m: number) => m * px
@@ -48,7 +51,7 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo }: Props) 
 
   const logBlock = (d: number, p: Piece, i: number, lane: number, laneCount: number) => {
     const w = 100 / laneCount
-    const style = { top: y(p.from), height: Math.max(14, y(p.to) - y(p.from)), left: `calc(${lane * w}% + 1px)`, width: `calc(${w}% - 2px)` }
+    const style = { top: y(p.from), height: Math.max(14, y(p.to) - y(p.from)), left: `calc(${lane * w}% + 1px)`, width: `calc(${w}% - 2px)`, ['--pc' as string]: colorOf(logLabel(p.log)) }
     const icon = p.log.source === 'web' ? <DesktopIcon aria-hidden /> : <MobileIcon aria-hidden />
     const device = p.log.source === 'web' ? 'Web' : 'iPhone'
     if (p.running) {
@@ -109,13 +112,19 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo }: Props) 
             <div key={d} className={d === YESTERDAY ? 'day-col focus' : 'day-col'} style={{ height: y(DAY) }}>
               {HOURS.map((h) => <div key={h} className="hline" style={{ top: y(h) }} />)}
               <div className="plan-strip">
-                {PLANS.filter((p) => Math.floor(p.start / DAY) === d - YESTERDAY).map((p) => (
-                  <EntryPopover key={p.id} plan={p} {...pop}>
-                  <button className="block plan" style={{ top: y(p.start % DAY), height: y(p.end - p.start) }} aria-label={`Planned ${clock(p.start)}–${clock(p.end)}, ${p.label}. Open details`}>
-                    <Text size="1" weight="medium">{compact ? 'Plan' : 'Planned'}</Text>{!compact && <Text size="1">{clock(p.start)}–{clock(p.end)}</Text>}
+                {plans.filter((p) => Math.floor(p.start / DAY) === d - YESTERDAY).map((p) => {
+                  const proj = projectOf(p.label)
+                  return (
+                  <EntryPopover key={p.id} plan={p} planEdit={planEdits[p.id]} onPlanEdit={onPlanEdit} {...pop}>
+                  <button className={p.logged ? 'block plan logged' : 'block plan'} style={{ top: y(p.start % DAY), height: y(p.end - p.start), ['--pc' as string]: colorOf(p.label) }}
+                    aria-label={`Planned ${clock(p.start)}–${clock(p.end)}: ${p.title}, ${proj ? projectLabel(proj) : 'no project'}${p.logged ? ', logged' : ''}. Open details`}>
+                    <span className="plan-title">{p.title}</span>
+                    <span className="plan-proj">{proj ? projectLabel(proj) : 'No project'}</span>
+                    <span className="plan-meta">{p.logged ? <CheckCircledIcon aria-hidden /> : <CalendarIcon aria-hidden />}{dur(p.end - p.start)}{p.tags && p.tags.length > 0 && <span className="plan-tag" aria-hidden>#</span>}</span>
                   </button>
                   </EntryPopover>
-                ))}
+                  )
+                })}
               </div>
               <div className="log-area">
                 {pieces.map((p, i) => logBlock(d, p, i, laneOf[i], countOf[i]))}

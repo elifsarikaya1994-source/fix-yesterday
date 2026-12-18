@@ -1,6 +1,6 @@
 import { Badge, Flex, Heading, Text } from '@radix-ui/themes'
 import { DesktopIcon, ExclamationTriangleIcon, MobileIcon } from '@radix-ui/react-icons'
-import { CLIENT, PROJECT, clock, dur, isOpen } from '../model'
+import { CLIENT, PROJECT, clock, colorOf, dur, isOpen, logLabel } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { YESTERDAY, dayTotal, longDate, piecesOn, relative } from '../week'
 import { IssuePopover } from './IssuePopover'
@@ -27,9 +27,9 @@ export function ListView({ fixes, now, days, onApply, onUndo }: Props) {
           const issue: IssueId | null = p.running ? 'timer' : overlapping ? 'overlap' : p.log.id === 't' && isOpen('project', fixes) ? 'project' : null
           const row = (
             <div className={issue ? 'list-row issue' : 'list-row'}>
-              <span className="swatch" aria-hidden />
+              <span className="swatch" style={{ background: colorOf(logLabel(p.log)) }} aria-hidden />
               <Flex direction="column" className="list-main">
-                {p.log.noProject ? <Text size="2" weight="medium" color="gray">No project</Text> : <Text size="2" weight="medium">{p.log.otherProject ?? `${PROJECT} · ${CLIENT}`}</Text>}
+                {p.log.noProject ? <Text size="2" weight="medium" color="gray">No project</Text> : <Text size="2" weight="medium">{p.log.desc ? `${p.log.desc} · ` : ''}{p.log.otherProject ?? `${PROJECT} · ${CLIENT}`}</Text>}
                 <Flex align="center" gap="1" wrap="wrap">
                   {p.log.source === 'web' ? <DesktopIcon aria-hidden /> : <MobileIcon aria-hidden />}
                   <Text size="1" color="gray">{p.log.source === 'web' ? 'Web' : 'iPhone'}</Text>
