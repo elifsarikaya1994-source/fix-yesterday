@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { Button, Callout, Flex, IconButton, SegmentedControl, Select, Text, Tooltip } from '@radix-ui/themes'
+import { Button, Callout, Flex, IconButton, Select, Text, Tooltip } from '@radix-ui/themes'
 import {
-  BarChartIcon,
   CalendarIcon,
   CheckCircledIcon,
   ChevronLeftIcon,
@@ -9,16 +8,14 @@ import {
   ListBulletIcon,
   TableIcon,
   ViewVerticalIcon,
-  ClockIcon,
-  LayersIcon,
   MobileIcon,
-  PersonIcon,
   UpdateIcon,
 } from '@radix-ui/react-icons'
 import { CLIENT, PROJECT, openCount, stopwatch } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { Calendar } from './Calendar'
 import { FixPanel } from './FixPanel'
+import { Sidebar } from './Sidebar'
 import { ListView } from './ListView'
 import { Timesheet } from './Timesheet'
 import { TODAY, YESTERDAY, daysFor, rangeLabel } from '../week'
@@ -37,15 +34,12 @@ type Props = {
   onViewPhone: () => void
 }
 
-const NAV = [
-  { label: 'Timer', icon: ClockIcon },
-  { label: 'Calendar', icon: CalendarIcon, active: true },
-  { label: 'Reports', icon: BarChartIcon },
-  { label: 'Projects', icon: LayersIcon },
-  { label: 'Clients', icon: PersonIcon },
-]
-
 type View = 'calendar' | 'list' | 'timesheet'
+const VIEWS: { value: View; label: string; icon: typeof CalendarIcon }[] = [
+  { value: 'calendar', label: 'Calendar', icon: CalendarIcon },
+  { value: 'list', label: 'List', icon: ListBulletIcon },
+  { value: 'timesheet', label: 'Timesheet', icon: TableIcon },
+]
 const STEP: Record<Range, number> = { week: 7, '3day': 3, day: 1 }
 
 export function WebApp(p: Props) {
@@ -54,20 +48,14 @@ export function WebApp(p: Props) {
   const [anchor, setAnchor] = useState(YESTERDAY)
   const [view, setView] = useState<View>('calendar')
   const [panel, setPanel] = useState(true)
+  const [collapsed, setCollapsed] = useState(() => window.innerWidth <= 1280)
   const days = daysFor(range, anchor)
   const open = openCount(p.fixes)
   const issue = { fixes: p.fixes, now: p.now, onApply: p.onApply, onUndo: p.onUndo }
 
   return (
-    <div className="web">
-      <nav className="sidebar" aria-label="Main">
-        {NAV.map(({ label, icon: Icon, active }) => (
-          <div key={label} className={active ? 'nav-item active' : 'nav-item'} aria-current={active ? 'page' : undefined} title={label}>
-            <Icon aria-hidden /> <span>{label}</span>
-          </div>
-        ))}
-        <Text size="1" color="gray" className="nav-note">Only Calendar is part of this prototype.</Text>
-      </nav>
+    <div className={collapsed ? 'web collapsed' : 'web'}>
+      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
 
       <div className="web-main">
         <div className="timerbar">
@@ -105,11 +93,17 @@ export function WebApp(p: Props) {
           <Select.Item value="day">Day</Select.Item>
         </Select.Content>
       </Select.Root>
-    <SegmentedControl.Root value={view} onValueChange={(v) => setView(v as View)} aria-label="View">
-      <SegmentedControl.Item value="calendar"><Flex align="center" gap="1"><CalendarIcon aria-hidden /><span className="seg-label">Calendar</span></Flex></SegmentedControl.Item>
-      <SegmentedControl.Item value="list"><Flex align="center" gap="1"><ListBulletIcon aria-hidden /><span className="seg-label">List</span></Flex></SegmentedControl.Item>
-      <SegmentedControl.Item value="timesheet"><Flex align="center" gap="1"><TableIcon aria-hidden /><span className="seg-label">Timesheet</span></Flex></SegmentedControl.Item>
-    </SegmentedControl.Root>
+    <div className="view-switch" role="radiogroup" aria-label="View">
+      {VIEWS.map(({ value, label, icon: Icon }) =>
+        view === value ? (
+          <Button key={value} size="2" variant="soft" role="radio" aria-checked onClick={() => setView(value)}><Icon aria-hidden /> {label}</Button>
+        ) : (
+          <Tooltip key={value} content={label}>
+            <IconButton size="2" variant="ghost" color="gray" role="radio" aria-checked={false} aria-label={label} onClick={() => setView(value)}><Icon /></IconButton>
+          </Tooltip>
+        ),
+      )}
+    </div>
     <Tooltip content={panel ? 'Hide review panel' : 'Show review panel'}>
       <IconButton variant={panel ? 'soft' : 'outline'} color="gray" aria-label={panel ? 'Hide review panel' : 'Show review panel'} aria-pressed={panel} onClick={() => setPanel((v) => !v)} className="panel-toggle">
         <ViewVerticalIcon />
