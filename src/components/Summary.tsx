@@ -50,7 +50,7 @@ export function Summary({ fixes, now, remind, onRemind, compact, onUndo }: Props
         <Separator size="4" />
         <Flex direction="column" gap="1">
           <Flex align="center" gap="2" wrap="wrap">
-            <Text size="2" weight="medium">{CLIENT} this month</Text>
+            <Text size="2" weight="medium">{CLIENT} · December 2026</Text>
             {twice ? <Badge color="amber" variant="soft">20 min counted twice</Badge> : <Badge color="grass" variant="soft">Ready to bill</Badge>}
           </Flex>
           <Text size={compact ? '4' : '5'} weight="bold">{dur(t)}</Text>
