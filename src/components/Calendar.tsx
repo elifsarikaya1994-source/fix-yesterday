@@ -116,7 +116,7 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, pl
                   const proj = projectOf(p.label)
                   return (
                   <EntryPopover key={p.id} plan={p} planEdit={planEdits[p.id]} onPlanEdit={onPlanEdit} {...pop}>
-                  <button className={p.logged ? 'block plan logged' : 'block plan'} style={{ top: y(p.start % DAY), height: y(p.end - p.start), ['--pc' as string]: colorOf(p.label) }}
+                  <button className={`block plan${p.logged ? ' logged' : ''}${y(p.end - p.start) < 30 ? ' tiny' : y(p.end - p.start) < 48 ? ' short' : ''}`} style={{ top: y(p.start % DAY), height: y(p.end - p.start), ['--pc' as string]: colorOf(p.label) }}
                     aria-label={`Planned ${clock(p.start)}–${clock(p.end)}: ${p.title}, ${proj ? projectLabel(proj) : 'no project'}${p.logged ? ', logged' : ''}. Open details`}>
                     <span className="plan-title">{p.title}</span>
                     <span className="plan-proj">{proj ? projectLabel(proj) : 'No project'}</span>

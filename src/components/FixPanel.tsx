@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Box, Button, Card, Flex, Heading, Text } from '@radix-ui/themes'
-import { ArrowRightIcon, CalendarIcon, MagicWandIcon } from '@radix-ui/react-icons'
-import { MAIN, SUGGESTED, activeIssues, allFixed, clock, colorOf, derivePlans, deriveLogs, dur, fixFor, gapRange, logLabel, projectOf, total, when } from '../model'
+import { ArrowRightIcon, CalendarIcon, CheckCircledIcon, MagicWandIcon, ResetIcon } from '@radix-ui/react-icons'
+import { MAIN, SUGGESTED, activeIssues, allFixed, clock, colorOf, derivePlans, deriveLogs, describeFix, dur, gapRange, projectOf, total, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { IssueFix, ISSUE_COPY, issueTitle } from './IssueFix'
 import { Summary } from './Summary'
-import { ProjectField } from './ProjectChip'
 
 type Props = {
   fixes: Fixes
@@ -54,7 +53,6 @@ export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onAppl
   const openIds = activeIssues(merged).filter((k) => fixes[k] === null)
   const skipped = openIds.filter((k) => merged[k] === null)
   const done = allFixed(fixes)
-  const tlog = deriveLogs(fixes).find((l) => l.id === 't')
   // Plans change too once yesterday is right: say so before it happens
   const planAfter = allFixed(merged) ? derivePlans(merged, {}).filter((p) => p.start < 1440) : []
   const planText = (p: (typeof planAfter)[number]) =>
@@ -65,7 +63,7 @@ export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onAppl
   return (
     <Flex direction="column" gap="3" className="fix-panel">
       {done ? (
-        <Summary fixes={fixes} now={now} remind={remind} onRemind={onRemind} />
+        <Summary fixes={fixes} now={now} remind={remind} onRemind={onRemind} onUndo={onUndo} />
       ) : (
         <Flex direction="column" gap="2" className="panel-head">
           <Heading size="5">Yesterday needs a look</Heading>
@@ -84,7 +82,14 @@ export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onAppl
         </Flex>
       )}
 
-      {issues.map((id, i) => (
+      {/* A fixed card shrinks to one line with Undo; once all are fixed the summary lists them instead */}
+      {!done && issues.map((id, i) => fixes[id] ? (
+        <Flex key={id} align="center" gap="2" className="issue-done">
+          <CheckCircledIcon color="var(--grass-10)" aria-hidden />
+          <Text size="2" className="issue-done-text">{describeFix(id, fixes)}</Text>
+          <Button size="1" variant="ghost" onClick={() => onUndo(id)} aria-label={`Undo: ${describeFix(id, fixes)}`}><ResetIcon /> Undo</Button>
+        </Flex>
+      ) : (
         <Card key={id} size="2" className={fixes[id] ? 'issue fixed' : 'issue'}>
           <Flex direction="column" gap="2">
             <Flex gap="2" align="center">
@@ -93,11 +98,6 @@ export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onAppl
             </Flex>
             {!fixes[id] && <Text size="2" color="gray">{ISSUE_COPY[id].body(now)}</Text>}
             <IssueFix id={id} fixes={fixes} onApply={onApply} onUndo={onUndo} onDraft={(d) => setDrafts((m) => ({ ...m, [id]: d }))} />
-            {id === 'timer' && fixes.timer && fixes.timer.kind !== 'delete' && tlog && (
-              <Flex align="center" gap="2" wrap="wrap">
-                <ProjectField label={logLabel(tlog)} task={tlog.task} at={990} now={now} onPick={(l, t) => onApply('project', fixFor(l, t))} onRemove={() => onUndo('project')} />
-              </Flex>
-            )}
           </Flex>
         </Card>
       ))}

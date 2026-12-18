@@ -1,7 +1,7 @@
-import { Badge, Card, Flex, Heading, Separator, Switch, Text } from '@radix-ui/themes'
-import { CheckCircledIcon, ExclamationTriangleIcon } from '@radix-ui/react-icons'
+import { Badge, Button, Card, Flex, Heading, Separator, Switch, Text } from '@radix-ui/themes'
+import { CheckCircledIcon, ExclamationTriangleIcon, ResetIcon } from '@radix-ui/react-icons'
 import { CLIENT, activeIssues, billable, deriveLogs, describeFix, dur, duration, total } from '../model'
-import type { Fixes } from '../model'
+import type { Fixes, IssueId } from '../model'
 
 type Props = {
   fixes: Fixes
@@ -9,9 +9,10 @@ type Props = {
   remind: boolean
   onRemind: (v: boolean) => void
   compact?: boolean
+  onUndo?: (id: IssueId) => void
 }
 
-export function Summary({ fixes, now, remind, onRemind, compact }: Props) {
+export function Summary({ fixes, now, remind, onRemind, compact, onUndo }: Props) {
   const logs = deriveLogs(fixes)
   const t = billable(logs, now)
   // Kept the overlap: the total still counts 13:50–14:10 twice, so it isn't ready to bill
@@ -39,7 +40,10 @@ export function Summary({ fixes, now, remind, onRemind, compact }: Props) {
         {!compact && (
           <Flex direction="column" gap="1">
             {activeIssues(fixes).map((id) => (
-              <Text key={id} size="1" color="gray">✓ {describeFix(id, fixes)}</Text>
+              <Flex key={id} align="center" justify="between" gap="2">
+                <Text size="1" color="gray">✓ {describeFix(id, fixes)}</Text>
+                {onUndo && <Button size="1" variant="ghost" onClick={() => onUndo(id)} aria-label={`Undo: ${describeFix(id, fixes)}`}><ResetIcon /> Undo</Button>}
+              </Flex>
             ))}
           </Flex>
         )}
@@ -58,7 +62,6 @@ export function Summary({ fixes, now, remind, onRemind, compact }: Props) {
             <Switch size="1" checked={remind} onCheckedChange={onRemind} mt="1" />
             <span>
               Tell me on my phone if a timer runs past my plan
-              {!compact && <Text as="div" size="1" color="gray">So yesterday doesn't happen again.</Text>}
             </span>
           </Flex>
         </Text>
