@@ -9,7 +9,7 @@ import {
   PersonIcon,
   UpdateIcon,
 } from '@radix-ui/react-icons'
-import { CLIENT, PROJECT, allFixed, clock, deriveLogs, dur, duration, stopwatch, total } from '../model'
+import { CLIENT, PROJECT, allFixed, clock, deriveLogs, dur, duration, stopwatch, total, when } from '../model'
 import type { Fixes } from '../model'
 import { Summary } from './Summary'
 
@@ -56,7 +56,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onSwitchT
                 </Flex>
                 <Text size="1" color="gray">Running for</Text>
                 <Text size="6" weight="bold" className="mono">{stopwatch(now - running.start)}</Text>
-                <Text size="1" color="gray">Started 16:30 yesterday on this phone</Text>
+                <Flex align="center" gap="1"><MobileIcon width={12} aria-hidden /><Text size="1" color="gray">Started on this phone · {when(990, now)}</Text></Flex>
               </Flex>
             </Card>
           )}

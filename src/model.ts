@@ -22,6 +22,20 @@ export const PLANS: Plan[] = [
 // "This morning": Fri 18 Dec, 09:12
 export const NOW = 24 * 60 + 9 * 60 + 12
 
+// Minute 0 of the timeline is midnight on Thu 17 Dec 2026. Day words are worked out
+// from NOW, so "Yesterday" becomes "Wed 16 Dec" if the person looks two days later.
+const DAY0 = new Date(2026, 11, 17)
+export function dayLabel(m: number, now: number = NOW) {
+  const day = Math.floor(m / 1440)
+  const diff = Math.floor(now / 1440) - day
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Yesterday'
+  const d = new Date(DAY0)
+  d.setDate(d.getDate() + day)
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+}
+export const when = (m: number, now: number = NOW) => `${dayLabel(m, now)}, ${clock(m)}`
+
 export type TimerFix = { kind: 'plan' } | { kind: 'custom'; end: number } | { kind: 'delete' }
 export type OverlapFix = { kind: 'merge' } | { kind: 'trim' } | { kind: 'keep' }
 export type GapFix = { kind: 'plan' } | { kind: 'custom'; start: number; end: number } | { kind: 'empty' }
@@ -115,8 +129,8 @@ export function describeFix(id: IssueId, f: Fixes): string {
   if (id === 'timer') {
     const t = f.timer
     if (!t) return ''
-    if (t.kind === 'plan') return 'Stopped at 17:00'
-    if (t.kind === 'custom') return `Stopped at ${clock(t.end)}`
+    if (t.kind === 'plan') return `Stopped · ${when(17 * 60)}`
+    if (t.kind === 'custom') return `Stopped · ${when(t.end)}`
     return 'Timer deleted'
   }
   if (id === 'overlap') {

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Badge, Flex, Text } from '@radix-ui/themes'
 import { DesktopIcon, ExclamationTriangleIcon, MobileIcon } from '@radix-ui/react-icons'
-import { PLANS, clock, dur, openCount } from '../model'
+import { PLANS, clock, dur, openCount, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { DAY, YESTERDAY, dayNum, dayTotal, piecesOn, relative, weekday } from '../week'
 import type { Piece } from '../week'
@@ -56,8 +56,8 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo }: Props) 
         <IssuePopover key={`${d}-${i}`} id="timer" {...pop}>
           <button className="block log running" style={style} aria-label={`Timer still running, started on ${device}. Review this`}>
             <Flex align="center" gap="1">{icon}<Text size="1" weight="medium">{compact ? '' : 'Running'}</Text></Flex>
-            {!compact && <Text size="1">{fromYesterday ? 'since yesterday 16:30' : `since 16:30 · ${device}`}</Text>}
-            {!fromYesterday && <span className="continues">{compact ? '↓' : 'continues into today ↓'}</span>}
+            {!compact && <Text size="1">{fromYesterday ? `since ${when(990, now)}` : `since ${clock(p.from)} · ${device}`}</Text>}
+            {!fromYesterday && <span className="continues">{compact ? '↓' : 'continues next day ↓'}</span>}
           </button>
         </IssuePopover>
       )

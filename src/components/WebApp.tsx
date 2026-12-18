@@ -14,7 +14,7 @@ import {
   MobileIcon,
   UpdateIcon,
 } from '@radix-ui/react-icons'
-import { CLIENT, ISSUE_ORDER, PROJECT, describeFix, openCount, stopwatch } from '../model'
+import { CLIENT, ISSUE_ORDER, PROJECT, describeFix, openCount, stopwatch, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { Calendar } from './Calendar'
 import { FixPanel } from './FixPanel'
@@ -80,7 +80,7 @@ const undoLast = () => {
 }
 const shown = lastFix.filter((id) => p.fixes[id] !== null)
 const fixText = shown.length === 1
-  ? `${ISSUE_COPY[shown[0]].doneTitle}: ${describeFix(shown[0], p.fixes).toLowerCase()}`
+  ? `${ISSUE_COPY[shown[0]].doneTitle} · ${describeFix(shown[0], p.fixes)}`
   : `${shown.length} fixes applied`
 const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
 
@@ -95,11 +95,11 @@ const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
               <span className="dot" aria-hidden />
               <Text size="2" weight="medium">{CLIENT} · {PROJECT}</Text>
               <Flex align="center" gap="1">
-  <MobileIcon aria-hidden /> <Text size="2" color="gray">Started on iPhone, yesterday 16:30</Text>
+  <MobileIcon aria-hidden /> <Text size="2" color="gray">Started on iPhone · {when(990, p.now)}</Text>
 </Flex>
 <Popover.Root open={reviewOpen} onOpenChange={setReviewOpen}>
   <Popover.Trigger>
-    <Button size="1" color="amber" variant="soft"><ExclamationTriangleIcon aria-hidden /> Review</Button>
+    <Button size="2" color="amber" variant="solid" className="review-btn"><ExclamationTriangleIcon aria-hidden /> Review</Button>
   </Popover.Trigger>
   <Popover.Content width="340px" align="start">
     <Flex direction="column" gap="2">

@@ -139,3 +139,5 @@ body { background: var(--gray-2); overflow: hidden; }
 @media (max-width: 900px) { .snack-sync { display: none; } }
 .snackbar.with-panel { left: calc((100% - 340px) / 2); max-width: calc(100% - 372px); }
 @media (max-width: 860px) { .snackbar.with-panel { left: 50%; max-width: calc(100% - 32px); } }
+.info-line { display: inline-flex; align-items: center; gap: 6px; }
+.review-btn { font-weight: 600; }

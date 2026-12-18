@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Badge, Button, Flex, RadioGroup, Text, TextField } from '@radix-ui/themes'
-import { CheckCircledIcon, ResetIcon } from '@radix-ui/react-icons'
-import { describeFix, dur, parseClock } from '../model'
+import type { ReactNode } from 'react'
+import { Badge, Button, Flex, RadioGroup, Select, Text, TextField } from '@radix-ui/themes'
+import { CheckCircledIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
+import { NOW, dayLabel, describeFix, parseClock, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 
 type Props = {
@@ -11,12 +12,13 @@ type Props = {
   onUndo: (id: IssueId) => void
 }
 
-export const ISSUE_COPY: Record<IssueId, { title: string; doneTitle: string; body: (now: number) => string }> = {
+export const ISSUE_COPY: Record<IssueId, { title: string; doneTitle: string; body: (now: number) => ReactNode }> = {
   timer: {
     title: 'Timer still running',
     doneTitle: 'Phone timer',
-    body: (now) =>
-      `Started on your iPhone yesterday at 16:30. It has been counting for ${dur(now - 990)}.`,
+    body: (now) => (
+      <span className="info-line"><MobileIcon aria-hidden /> Started on iPhone · {when(990, now)}</span>
+    ),
   },
   overlap: {
     title: '20 min counted twice',
@@ -34,6 +36,9 @@ export function IssueFix({ id, fixes, onApply, onUndo }: Props) {
   const current = fixes[id]
   const [choice, setChoice] = useState<string>(id === 'timer' ? 'plan' : id === 'overlap' ? 'merge' : 'plan')
   const [endTime, setEndTime] = useState('17:00')
+  // Days the timer ran on, from the day it started up to today
+  const timerDays = Array.from({ length: Math.floor(NOW / 1440) - Math.floor(990 / 1440) + 1 }, (_, i) => Math.floor(990 / 1440) + i)
+  const [endDay, setEndDay] = useState(String(timerDays[0]))
   const [gapStart, setGapStart] = useState('14:30')
   const [gapEnd, setGapEnd] = useState('15:30')
   const [error, setError] = useState('')
@@ -57,8 +62,9 @@ export function IssueFix({ id, fixes, onApply, onUndo }: Props) {
     if (id === 'timer') {
       if (choice === 'plan') return onApply('timer', { kind: 'plan' })
       if (choice === 'delete') return onApply('timer', { kind: 'delete' })
-      const end = parseClock(endTime)
-      if (end === null || end <= 990) return setError('Pick a time after 16:30 yesterday.')
+      const t = parseClock(endTime)
+      const end = t === null ? null : Number(endDay) * 1440 + t
+      if (end === null || end <= 990 || end > NOW) return setError(`Pick a time between ${when(990)} and now.`)
       return onApply('timer', { kind: 'custom', end })
     }
     if (id === 'overlap') {
@@ -106,11 +112,16 @@ export function IssueFix({ id, fixes, onApply, onUndo }: Props) {
       </RadioGroup.Root>
 
       {id === 'timer' && choice === 'custom' && (
-        <Flex align="center" gap="2">
-          <Text as="label" size="2" htmlFor="timer-end">Stopped at</Text>
-          <TextField.Root id="timer-end" type="time" size="2" value={endTime}
-            onChange={(e) => { setEndTime(e.target.value); setError('') }} />
-          <Text size="1" color="gray">yesterday</Text>
+        <Flex align="center" gap="2" wrap="wrap">
+          <Text as="label" size="2" htmlFor="timer-end">Stopped</Text>
+<Select.Root size="2" value={endDay} onValueChange={(v) => { setEndDay(v); setError('') }}>
+  <Select.Trigger aria-label="Day" />
+  <Select.Content position="popper">
+    {timerDays.map((d) => <Select.Item key={d} value={String(d)}>{dayLabel(d * 1440)}</Select.Item>)}
+  </Select.Content>
+</Select.Root>
+<TextField.Root id="timer-end" type="time" size="2" value={endTime}
+  onChange={(e) => { setEndTime(e.target.value); setError('') }} />
         </Flex>
       )}
       {id === 'gap' && choice === 'custom' && (
@@ -123,7 +134,7 @@ export function IssueFix({ id, fixes, onApply, onUndo }: Props) {
         </Flex>
       )}
       {id === 'timer' && choice === 'delete' && (
-        <Text size="1" color="gray">The 16:30 log is removed from yesterday on every device.</Text>
+        <Text size="1" color="gray">The log that started {when(990)} is removed on every device.</Text>
       )}
       {id === 'overlap' && choice === 'keep' && (
         <Text size="1" color="gray">Your total will still count 13:50–14:10 twice.</Text>

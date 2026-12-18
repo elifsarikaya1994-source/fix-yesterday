@@ -13,8 +13,8 @@ function changes(before: Fixes, after: Fixes) {
   const out: string[] = []
   for (const id of ISSUE_ORDER) {
     if (before[id] === after[id]) continue
-    if (after[id] === null) out.push(`undid "${describeFix(id, before).toLowerCase()}"`)
-    else out.push(describeFix(id, after).toLowerCase())
+    if (after[id] === null) out.push(`undid "${describeFix(id, before)}"`)
+    else out.push(describeFix(id, after))
   }
   return out.join(' · ')
 }
