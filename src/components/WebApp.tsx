@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { Button, Callout, Flex, IconButton, Select, Text, Tooltip } from '@radix-ui/themes'
+import { Button, Flex, Heading, IconButton, Popover, Select, Separator, Text, Tooltip } from '@radix-ui/themes'
 import {
   CalendarIcon,
   CheckCircledIcon,
+  Cross2Icon,
+  ResetIcon,
   ChevronLeftIcon,
+  ExclamationTriangleIcon,
   ChevronRightIcon,
   ListBulletIcon,
   TableIcon,
@@ -11,11 +14,12 @@ import {
   MobileIcon,
   UpdateIcon,
 } from '@radix-ui/react-icons'
-import { CLIENT, PROJECT, openCount, stopwatch } from '../model'
+import { CLIENT, ISSUE_ORDER, PROJECT, describeFix, openCount, stopwatch } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { Calendar } from './Calendar'
 import { FixPanel } from './FixPanel'
 import { Sidebar } from './Sidebar'
+import { ISSUE_COPY, IssueFix } from './IssueFix'
 import { ListView } from './ListView'
 import { Timesheet } from './Timesheet'
 import { TODAY, YESTERDAY, daysFor, rangeLabel } from '../week'
@@ -51,7 +55,30 @@ export function WebApp(p: Props) {
   const [collapsed, setCollapsed] = useState(() => window.innerWidth <= 1280)
   const days = daysFor(range, anchor)
   const open = openCount(p.fixes)
-  const issue = { fixes: p.fixes, now: p.now, onApply: p.onApply, onUndo: p.onUndo }
+const [lastFix, setLastFix] = useState<IssueId[]>([])
+const [reviewOpen, setReviewOpen] = useState(false)
+const apply = (id: IssueId, fix: Fixes[IssueId]) => {
+  p.onApply(id, fix)
+  setLastFix([id])
+  setReviewOpen(false)
+}
+const undo = (id: IssueId) => {
+  p.onUndo(id)
+  setLastFix((l) => l.filter((x) => x !== id))
+}
+const applyAll = () => {
+  setLastFix(ISSUE_ORDER.filter((k) => p.fixes[k] === null))
+  p.onApplyAll()
+}
+const undoLast = () => {
+  lastFix.forEach((id) => p.onUndo(id))
+  setLastFix([])
+}
+const shown = lastFix.filter((id) => p.fixes[id] !== null)
+const fixText = shown.length === 1
+  ? `${ISSUE_COPY[shown[0]].doneTitle}: ${describeFix(shown[0], p.fixes).toLowerCase()}`
+  : `${shown.length} fixes applied`
+const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
 
   return (
     <div className={collapsed ? 'web collapsed' : 'web'}>
@@ -64,8 +91,20 @@ export function WebApp(p: Props) {
               <span className="dot" aria-hidden />
               <Text size="2" weight="medium">{CLIENT} · {PROJECT}</Text>
               <Flex align="center" gap="1">
-                <MobileIcon aria-hidden /> <Text size="2" color="gray">Started on iPhone, yesterday 16:30</Text>
-              </Flex>
+  <MobileIcon aria-hidden /> <Text size="2" color="gray">Started on iPhone, yesterday 16:30</Text>
+</Flex>
+<Popover.Root open={reviewOpen} onOpenChange={setReviewOpen}>
+  <Popover.Trigger>
+    <Button size="1" color="amber" variant="soft"><ExclamationTriangleIcon aria-hidden /> Review</Button>
+  </Popover.Trigger>
+  <Popover.Content width="340px" align="start">
+    <Flex direction="column" gap="2">
+      <Heading size="3">{ISSUE_COPY.timer.title}</Heading>
+      <Text size="2" color="gray">{ISSUE_COPY.timer.body(p.now)}</Text>
+      <IssueFix id="timer" fixes={p.fixes} onApply={apply} onUndo={undo} />
+    </Flex>
+  </Popover.Content>
+</Popover.Root>
               <Flex align="baseline" gap="2" className="timer-clock"><Text size="2" color="gray">Running for</Text><Text size="4" weight="bold" className="mono">{stopwatch(p.now - 990)}</Text></Flex>
             </Flex>
           ) : (
@@ -125,30 +164,31 @@ export function WebApp(p: Props) {
               now={p.now}
               remind={p.remind}
               onRemind={p.onRemind}
-              onApply={p.onApply}
-              onUndo={p.onUndo}
-              onApplyAll={p.onApplyAll}
+              onApply={apply}
+              onUndo={undo}
+              onApplyAll={applyAll}
             />
           </aside>}
         </div>
 
-        {(p.syncing || p.synced) && (
-          <div className="toast" role="status">
-            <Callout.Root size="1" color={p.syncing ? 'gray' : 'grass'} variant="surface">
-              <Callout.Icon>{p.syncing ? <UpdateIcon className="spin" /> : <CheckCircledIcon />}</Callout.Icon>
-              <Callout.Text>
-                <Flex align="center" gap="3">
-                  <span>{p.syncing ? 'Sending changes to your phone…' : 'Your phone is up to date'}</span>
-                  {!p.syncing && (
-                    <Button size="1" variant="soft" onClick={p.onViewPhone}>
-                      <MobileIcon aria-hidden /> View on phone
-                    </Button>
-                  )}
-                </Flex>
-              </Callout.Text>
-            </Callout.Root>
-          </div>
-        )}
+{!closed && (shown.length > 0 || p.syncing || p.synced) && (
+  <div className={panel ? "snackbar with-panel" : "snackbar"} role="status">
+    {shown.length > 0 && (
+      <>
+        <CheckCircledIcon className="snack-ok" aria-hidden />
+        <Text size="2" weight="medium">{fixText}</Text>
+        <Button size="1" variant="soft" onClick={undoLast}><ResetIcon aria-hidden /> Undo</Button>
+        <Separator orientation="vertical" />
+      </>
+    )}
+    <Flex align="center" gap="1" className="snack-sync">
+      {p.syncing ? <UpdateIcon className="spin" aria-hidden /> : <MobileIcon aria-hidden />}
+      <Text size="1" color="gray">{p.syncing ? 'Sending to your phone…' : 'Phone up to date'}</Text>
+      {!p.syncing && <Button size="1" variant="ghost" onClick={p.onViewPhone}>View on phone</Button>}
+    </Flex>
+    <IconButton size="1" variant="ghost" color="gray" aria-label="Close" onClick={() => { setLastFix([]); setClosed(true) }}><Cross2Icon /></IconButton>
+  </div>
+)}
       </div>
     </div>
   )
