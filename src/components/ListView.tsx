@@ -1,6 +1,6 @@
 import { Badge, Flex, Heading, Text } from '@radix-ui/themes'
 import { DesktopIcon, ExclamationTriangleIcon, MobileIcon } from '@radix-ui/react-icons'
-import { CLIENT, PROJECT, clock, colorOf, dur, isOpen, logLabel } from '../model'
+import { CLIENT, PROJECT, clock, colorOf, dur, gapEnd, gapRange, isOpen, logLabel } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { YESTERDAY, dayTotal, longDate, piecesOn, relative } from '../week'
 import { IssuePopover } from './IssuePopover'
@@ -44,7 +44,7 @@ export function ListView({ fixes, now, days, onApply, onUndo }: Props) {
             </div>
           )
           return issue ? (
-            <IssuePopover key={p.log.id} id={issue} {...pop}>
+            <IssuePopover key={p.log.id} id={issue} side="bottom" {...pop}>
               <button className="list-btn" aria-label={`${clock(p.from)} log needs a look. Review this`}>{row}</button>
             </IssuePopover>
           ) : <div key={p.log.id}>{row}</div>
@@ -52,13 +52,13 @@ export function ListView({ fixes, now, days, onApply, onUndo }: Props) {
         if (d === YESTERDAY && !fixes.gap) {
           const at = pieces.findIndex((p) => p.from < 870)
           rows.splice(at === -1 ? rows.length : at, 0, (
-            <IssuePopover key="gap" id="gap" {...pop}>
-              <button className="list-btn" aria-label="Nothing logged, 14:30–16:30. Review this">
+            <IssuePopover key="gap" id="gap" side="bottom" {...pop}>
+              <button className="list-btn" aria-label={`Nothing logged, ${gapRange(fixes)}. Review this`}>
                 <div className="list-row gap">
                   <ExclamationTriangleIcon aria-hidden />
                   <Text size="2" weight="medium" className="list-main">Nothing logged, but your plan says you were working</Text>
-                  <Text size="2" color="gray" className="mono">14:30–16:30</Text>
-                  <Text size="2" className="mono list-dur">2h 00m</Text>
+                  <Text size="2" color="gray" className="mono">{gapRange(fixes)}</Text>
+                  <Text size="2" className="mono list-dur">{dur(gapEnd(fixes) - 870)}</Text>
                 </div>
               </button>
             </IssuePopover>

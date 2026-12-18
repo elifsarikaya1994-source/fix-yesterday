@@ -21,7 +21,7 @@ import type { Fixes, IssueId, Plan, PlanEdit, PlanEdits } from '../model'
 import { Calendar } from './Calendar'
 import { FixPanel } from './FixPanel'
 import { Sidebar } from './Sidebar'
-import { ISSUE_COPY, IssueFix } from './IssueFix'
+import { ISSUE_COPY, IssueFix, issueTitle } from './IssueFix'
 import { ListView } from './ListView'
 import { Timesheet } from './Timesheet'
 import { TODAY, YESTERDAY, daysFor, rangeLabel } from '../week'
@@ -34,7 +34,7 @@ type Props = {
   onRemind: (v: boolean) => void
   onApply: (id: IssueId, fix: Fixes[IssueId]) => void
   onUndo: (id: IssueId) => void
-  onApplyAll: () => void
+  onApplyAll: (target: Fixes) => void
   syncing: boolean
   synced: boolean
   plans: Plan[]
@@ -74,10 +74,10 @@ const undo = (id: IssueId) => {
 setClosed(false)
   setLastFix((l) => l.filter((x) => x !== id))
 }
-const applyAll = () => {
+const applyAll = (target: Fixes) => {
   setLastFix(activeIssues(p.fixes).filter((k) => p.fixes[k] === null))
 setClosed(false)
-  p.onApplyAll()
+  p.onApplyAll(target)
 }
 const undoLast = () => {
   lastFix.forEach((id) => p.onUndo(id))
@@ -108,7 +108,7 @@ const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
   </Popover.Trigger>
   <Popover.Content width="380px" align="start" className="entry-pop">
     <Flex direction="column" gap="2">
-      <Heading size="3">{ISSUE_COPY.timer.title}</Heading>
+      <Heading size="3">{issueTitle('timer', p.fixes)}</Heading>
       <Text size="2" color="gray">{ISSUE_COPY.timer.body(p.now)}</Text>
       {tlog && (
         <Flex gap="2" wrap="wrap" my="1">

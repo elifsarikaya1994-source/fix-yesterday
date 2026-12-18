@@ -14,7 +14,8 @@ export type Log = {
 }
 
 // label: the project ("Name · Client"), or null for no project. logged: the plan is done
-export type Plan = { id: string; start: number; end: number; label: string | null; title: string; logged?: boolean; tags?: string[] }
+// ids: the plans a merged plan was made from, so an edit reaches all of them
+export type Plan = { id: string; start: number; end: number; label: string | null; title: string; logged?: boolean; tags?: string[]; ids?: string[] }
 
 export const CLIENT = 'Client A'
 export const PROJECT = 'Website redesign'
@@ -95,6 +96,10 @@ export const SUGGESTED: Fixes = {
   gap: { kind: 'plan' },
 }
 
+// The gap runs up to the phone timer; if the timer is deleted, up to the end of the plan
+export const gapEnd = (f: Fixes) => (f.timer?.kind === 'delete' ? 1020 : 990)
+export const gapRange = (f: Fixes) => `14:30–${clock(gapEnd(f))}`
+
 export function deriveLogs(f: Fixes): Log[] {
   const logs: Log[] = []
   if (f.overlap?.kind === 'merge') {
@@ -111,9 +116,9 @@ export function deriveLogs(f: Fixes): Log[] {
   }
 
   if (f.gap?.kind === 'plan') {
-    logs.push({ id: 'g', start: 870, end: 990, source: 'web', note: 'Added from plan' })
+    logs.push({ id: 'g', start: 870, end: gapEnd(f), source: 'web', note: 'Added from plan' })
   } else if (f.gap?.kind === 'other') {
-    const g: Log = { id: 'g', start: 870, end: 990, source: 'web', note: 'Added', desc: f.gap.desc, task: f.gap.task }
+    const g: Log = { id: 'g', start: 870, end: gapEnd(f), source: 'web', note: 'Added', desc: f.gap.desc, task: f.gap.task }
     if (f.gap.label !== MAIN) g.otherProject = f.gap.label
     logs.push(g)
   }
@@ -150,15 +155,19 @@ export function derivePlans(f: Fixes, edits: PlanEdits): Plan[] {
     logged: !!edits[p.id]?.logged,
     tags: edits[p.id]?.tags ?? [],
   }))
-  const tEnd = f.timer?.kind === 'custom' && f.timer.end < 1440 ? f.timer.end : 1020
+  const tEnd = f.timer?.kind === 'custom' ? Math.min(f.timer.end, 1440) : 1020
+  const ge = gapEnd(f)
   if (f.gap?.kind === 'adjust') {
     ps = ps.flatMap((p) =>
-      p.id === 'p1' ? [{ ...p, end: 870 }] : p.id === 'p2' ? (f.timer?.kind === 'delete' ? [] : [{ ...p, start: 990, end: Math.max(tEnd, 1005) }]) : [p])
+      p.id === 'p1' ? [{ ...p, end: 870 }] : p.id === 'p2' ? (f.timer?.kind === 'delete' ? [] : [{ ...p, start: 990, end: tEnd }]) : [p])
   } else if (f.gap?.kind === 'other' && f.gap.updatePlan) {
     const g = f.gap
     ps = ps.flatMap((p) =>
       p.id === 'p1' ? [{ ...p, end: 870 }]
-        : p.id === 'p2' ? [{ ...p, id: 'pg', start: 870, end: 990, label: g.label, title: g.desc || 'Untitled' }, { ...p, start: 990 }]
+        : p.id === 'p2' ? [
+            { ...p, id: 'pg', start: 870, end: ge, label: edits.pg?.label !== undefined ? edits.pg.label : g.label, title: g.desc || 'Untitled', logged: !!edits.pg?.logged, tags: edits.pg?.tags ?? [] },
+            ...(ge < p.end ? [{ ...p, start: ge }] : []),
+          ]
         : [p])
   }
   if (allFixed(f)) {
@@ -167,7 +176,11 @@ export function derivePlans(f: Fixes, edits: PlanEdits): Plan[] {
     for (const p of [...ps].sort((a, b) => a.start - b.start)) {
       const prev = out[out.length - 1]
       if (prev && prev.end === p.start && prev.label === p.label && p.start < 1440) {
-        out[out.length - 1] = { ...prev, end: p.end, title: prev.title === p.title ? prev.title : `${prev.title}, ${p.title}` }
+        out[out.length - 1] = {
+          ...prev, end: p.end, ids: [...(prev.ids ?? [prev.id]), p.id],
+          title: prev.title === p.title ? prev.title : `${prev.title}, ${p.title}`,
+          tags: [...new Set([...(prev.tags ?? []), ...(p.tags ?? [])])],
+        }
       } else out.push(p)
     }
     ps = out
@@ -248,7 +261,7 @@ export function describeFix(id: IssueId, f: Fixes): string {
   }
   const g = f.gap
   if (!g) return ''
-  if (g.kind === 'plan') return `Added 14:30–16:30 to ${MAIN}`
-  if (g.kind === 'other') return `Added 14:30–16:30 to ${projectOf(g.label)?.name ?? g.label}${g.desc ? ` · ${g.desc}` : ''}${g.updatePlan ? ' · plan changed' : ''}`
+  if (g.kind === 'plan') return `Added ${gapRange(f)} to ${MAIN}`
+  if (g.kind === 'other') return `Added ${gapRange(f)} to ${projectOf(g.label)?.name ?? g.label}${g.desc ? ` · ${g.desc}` : ''}${g.updatePlan ? ' · plan changed' : ''}`
   return 'Plans changed to what happened'
 }

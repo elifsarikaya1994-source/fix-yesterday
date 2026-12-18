@@ -13,11 +13,11 @@ import {
   CheckCircledIcon,
   ResetIcon,
 } from '@radix-ui/react-icons'
-import { CLIENT, MAIN, clock, deriveLogs, dur, fixFor, fullDate, logLabel, openCount, projectOf, when } from '../model'
+import { CLIENT, MAIN, clock, deriveLogs, dur, fixFor, fullDate, logLabel, openCount, allFixed, projectOf, when } from '../model'
 import { EntryFields } from './EntryFields'
 import { ProjectChip } from './ProjectChip'
 import type { Fixes, IssueId, Log, Plan, PlanEdit } from '../model'
-import { ISSUE_COPY, IssueFix } from './IssueFix'
+import { ISSUE_COPY, IssueFix, issueTitle } from './IssueFix'
 
 type Common = {
   fixes: Fixes
@@ -57,7 +57,7 @@ export const SparkleIcon = () => (
 )
 
 // Ask AI about a plan: answers come from the data on this page, nothing is changed
-function AiMenu({ plan, fixes, now }: { plan: Plan; fixes: Fixes; now: number }) {
+export function AiMenu({ plan, fixes, now }: { plan: Plan; fixes: Fixes; now: number }) {
   const [answer, setAnswer] = useState<string | null>(null)
   const name = projectOf(plan.label)?.name ?? 'this plan'
   const logged = loggedWithin(plan.start, plan.end, fixes, now)
@@ -89,6 +89,7 @@ function AiMenu({ plan, fixes, now }: { plan: Plan; fixes: Fixes; now: number })
 }
 
 export function EntryPopover(p: Props) {
+  const editPlan = (e: PlanEdit) => (p.plan?.ids ?? (p.plan ? [p.plan.id] : [])).forEach((id) => p.onPlanEdit?.(id, e))
   const isPlan = !!p.plan
   const start = isPlan ? p.plan!.start : p.log!.start
   const running = !isPlan && p.log!.end === null
@@ -108,7 +109,6 @@ export function EntryPopover(p: Props) {
               <Text size="1" weight="bold" color="gray" className="caps">{label}</Text>
             </Flex>
             <Flex align="center" gap="3">
-            {isPlan && <AiMenu plan={p.plan!} fixes={p.fixes} now={p.now} />}
             <Popover.Close>
               <IconButton size="1" variant="ghost" color="gray" aria-label="Close"><Cross2Icon /></IconButton>
             </Popover.Close>
@@ -120,8 +120,8 @@ export function EntryPopover(p: Props) {
           <Flex gap="2" wrap="wrap">
             {isPlan ? (
               <EntryFields label={p.plan!.label} at={start} now={p.now} tags={p.plan!.tags ?? []}
-                onToggleTag={(t) => { const ts = p.plan!.tags ?? []; p.onPlanEdit?.(p.plan!.id, { tags: ts.includes(t) ? ts.filter((x) => x !== t) : [...ts, t] }) }}
-                onPick={(l) => p.onPlanEdit?.(p.plan!.id, { label: l })} onRemove={() => p.onPlanEdit?.(p.plan!.id, { label: null })} />
+                onToggleTag={(t) => { const ts = p.plan!.tags ?? []; editPlan({ tags: ts.includes(t) ? ts.filter((x) => x !== t) : [...ts, t] }) }}
+                onPick={(l) => editPlan({ label: l })} onRemove={() => editPlan({ label: null })} />
             ) : !isPlan && p.log!.id === 't' ? (
               <>
                 <EntryFields label={logLabel(p.log!)} task={p.log!.task} at={990} now={p.now} onPick={(l, t) => p.onApply('project', fixFor(l, t))} onRemove={() => p.onUndo('project')} />
@@ -151,13 +151,14 @@ export function EntryPopover(p: Props) {
   <Separator size="4" />
   {p.plan!.logged ? (
     <Flex align="center" justify="between" gap="2">
-      <Flex align="center" gap="2"><CheckCircledIcon color="var(--grass-10)" /><Text size="2">{p.planEdit?.logged ? 'Logged' : 'Logged · yesterday is right'}</Text></Flex>
-      {p.planEdit?.logged && <Button size="1" variant="ghost" onClick={() => p.onPlanEdit?.(p.plan!.id, { logged: false })}><ResetIcon /> Undo</Button>}
+      <Flex align="center" gap="2"><CheckCircledIcon color="var(--grass-10)" /><Text size="2">{p.planEdit?.logged && !allFixed(p.fixes) ? 'Done' : 'Done · yesterday is right'}</Text></Flex>
+      {p.planEdit?.logged && !(allFixed(p.fixes) && p.plan!.start < 1440) && <Button size="1" variant="ghost" onClick={() => editPlan({ logged: false })}><ResetIcon /> Undo</Button>}
     </Flex>
   ) : (
-    <Flex justify="end">
-      <Button size="2" variant="outline" color="gray" onClick={() => p.onPlanEdit?.(p.plan!.id, { logged: true })}>Log time</Button>
-    </Flex>
+                <Flex justify="end" align="center" gap="3">
+                  {p.plan!.start > p.now && <Text size="1" color="gray">You can mark it done once it starts.</Text>}
+                  <Button size="2" variant="outline" color="gray" disabled={p.plan!.start > p.now} onClick={() => editPlan({ logged: true })}>Mark done</Button>
+                </Flex>
   )}
 </>
           ) : (
@@ -176,7 +177,7 @@ export function EntryPopover(p: Props) {
               <Flex direction="column" gap="2">
                 <Flex align="center" gap="2">
                   <ExclamationTriangleIcon color="var(--amber-10)" aria-hidden />
-                  <Heading size="3">{ISSUE_COPY[issue].title}</Heading>
+                  <Heading size="3">{issueTitle(issue, p.fixes)}</Heading>
                 </Flex>
                 {issue !== 'timer' && issue !== 'project' && <Text size="2" color="gray">{ISSUE_COPY[issue].body(p.now)}</Text>}
                 <IssueFix id={issue} fixes={p.fixes} onApply={p.onApply} onUndo={p.onUndo} />

@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { Box, Button, Card, Flex, Heading, Text } from '@radix-ui/themes'
-import { ArrowRightIcon, MagicWandIcon } from '@radix-ui/react-icons'
-import { MAIN, PROJECT, SUGGESTED, fixFor, logLabel, activeIssues, allFixed, colorOf, deriveLogs, dur, total, when } from '../model'
+import { ArrowRightIcon, CalendarIcon, MagicWandIcon } from '@radix-ui/react-icons'
+import { MAIN, SUGGESTED, activeIssues, allFixed, clock, colorOf, derivePlans, deriveLogs, dur, fixFor, gapRange, logLabel, projectOf, total, when } from '../model'
 import type { Fixes, IssueId } from '../model'
-import { ISSUE_COPY, IssueFix } from './IssueFix'
+import { IssueFix, ISSUE_COPY, issueTitle } from './IssueFix'
 import { Summary } from './Summary'
 import { ProjectField } from './ProjectChip'
 
@@ -13,30 +14,48 @@ type Props = {
   onRemind: (v: boolean) => void
   onApply: (id: IssueId, fix: Fixes[IssueId]) => void
   onUndo: (id: IssueId) => void
-  onApplyAll: () => void
+  onApplyAll: (target: Fixes) => void
 }
 
-// What "Apply all" would do, one short line per open issue
-const SUGGESTION: Record<IssueId, string> = {
-  timer: `Stop the timer at ${when(17 * 60)}`,
-  project: `Put the timer on ${PROJECT}`,
-  overlap: 'Merge the two logs into 13:00–14:30',
-  gap: `Add 14:30–16:30 to ${PROJECT}`,
+type Drafts = Partial<{ [K in IssueId]: Fixes[K] | null }>
+
+// What Apply all will do with each card as it stands now, one short line each
+function willDo(id: IssueId, f: Fixes): string {
+  if (id === 'timer') {
+    const t = f.timer!
+    return t.kind === 'delete' ? 'Delete the timer' : `Stop the timer at ${when(t.kind === 'custom' ? t.end : 17 * 60)}`
+  }
+  if (id === 'project') {
+    const p = f.project!
+    return p.kind === 'none' ? 'Leave the timer without a project' : `Put the timer on ${projectOf(p.kind === 'other' ? p.label : MAIN)?.name}`
+  }
+  if (id === 'overlap') {
+    const o = f.overlap!
+    return o.kind === 'merge' ? 'Merge the two logs into 13:00–14:30'
+      : o.kind === 'trim' ? 'Start the second log at 14:10'
+      : o.kind === 'trimFirst' ? 'End the first log at 13:50'
+      : 'Keep both logs, 20 min still counted twice'
+  }
+  const g = f.gap!
+  return g.kind === 'plan' ? `Add ${gapRange(f)} to ${projectOf(MAIN)?.name}`
+    : g.kind === 'other' ? `Add ${gapRange(f)} to ${projectOf(g.label)?.name}${g.updatePlan ? ', and change the plan' : ''}`
+    : 'Change the plans to what happened'
 }
 
 export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onApplyAll }: Props) {
+  const [drafts, setDrafts] = useState<Drafts>({})
   const current = total(deriveLogs(fixes), now)
-  const merged: Fixes = {
-    timer: fixes.timer ?? SUGGESTED.timer,
-    project: fixes.project ?? SUGGESTED.project,
-    overlap: fixes.overlap ?? SUGGESTED.overlap,
-    gap: fixes.gap ?? SUGGESTED.gap,
-  }
+  // Each open card counts as what it shows now; a card with nothing valid falls back to the suggestion
+  const pickFix = <K extends IssueId>(k: K): Fixes[K] => (fixes[k] ?? drafts[k] ?? SUGGESTED[k]) as Fixes[K]
+  const merged: Fixes = { timer: pickFix('timer'), project: pickFix('project'), overlap: pickFix('overlap'), gap: pickFix('gap') }
   const after = total(deriveLogs(merged), now)
   const issues = activeIssues(fixes)
-  const openIds = issues.filter((k) => fixes[k] === null)
+  const openIds = activeIssues(merged).filter((k) => fixes[k] === null)
   const done = allFixed(fixes)
   const tlog = deriveLogs(fixes).find((l) => l.id === 't')
+  // Plans change too once yesterday is right: say so before it happens
+  const planAfter = derivePlans(merged, {}).filter((p) => p.start < 1440)
+  const planLine = `Mark yesterday's plans done: ${planAfter.map((p) => `${clock(p.start)}–${clock(p.end)}`).join(', ')}`
 
   return (
     <Flex direction="column" gap="3" className="fix-panel">
@@ -56,7 +75,7 @@ export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onAppl
               <Text size="6" weight="bold">{dur(after)}</Text>
             </Box>
           </Flex>
-          <span className="info-line"><span className="cal-dot" style={{ background: colorOf(MAIN) }} aria-hidden /><Text size="2" color="gray">On {MAIN}, from your plan</Text></span>
+          <span className="info-line"><span className="cal-dot" style={{ background: colorOf(MAIN) }} aria-hidden /><Text size="2" color="gray">Your plan: {MAIN}</Text></span>
         </Flex>
       )}
 
@@ -65,10 +84,10 @@ export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onAppl
           <Flex direction="column" gap="2">
             <Flex gap="2" align="center">
               <span className="num">{i + 1}</span>
-              <Heading size="3">{fixes[id] ? ISSUE_COPY[id].doneTitle : ISSUE_COPY[id].title}</Heading>
+              <Heading size="3">{issueTitle(id, fixes)}</Heading>
             </Flex>
             {!fixes[id] && <Text size="2" color="gray">{ISSUE_COPY[id].body(now)}</Text>}
-            <IssueFix id={id} fixes={fixes} onApply={onApply} onUndo={onUndo} />
+            <IssueFix id={id} fixes={fixes} onApply={onApply} onUndo={onUndo} onDraft={(d) => setDrafts((m) => ({ ...m, [id]: d }))} />
             {id === 'timer' && fixes.timer && fixes.timer.kind !== 'delete' && tlog && (
               <Flex align="center" gap="2" wrap="wrap">
                 <ProjectField label={logLabel(tlog)} task={tlog.task} at={990} now={now} onPick={(l, t) => onApply('project', fixFor(l, t))} onRemove={() => onUndo('project')} />
@@ -84,12 +103,18 @@ export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onAppl
             {openIds.map((id) => (
               <Flex key={id} align="center" gap="2">
                 <span className="num sm">{issues.indexOf(id) + 1}</span>
-                <Text size="1">{SUGGESTION[id]}</Text>
+                <Text size="1">{willDo(id, merged)}</Text>
               </Flex>
             ))}
+            {planAfter.length > 0 && (
+              <Flex align="center" gap="2">
+                <CalendarIcon width={14} height={14} aria-hidden />
+                <Text size="1">{planLine}</Text>
+              </Flex>
+            )}
           </Flex>
-          <Button size="3" className="apply-all" onClick={onApplyAll}>
-            <MagicWandIcon /> Apply all suggestions
+          <Button size="3" className="apply-all" onClick={() => onApplyAll(merged)}>
+            <MagicWandIcon /> Apply all
           </Button>
         </div>
       )}

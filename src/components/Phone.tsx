@@ -113,7 +113,8 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
   const assign = () => onApply('project', { kind: 'plan' })
   const pickForTimer = (label: string, task?: string) => onApply('project', fixFor(label, task))
   // The latest stop on any log: today's, or yesterday's last one
-  const ends = [...today.map((t) => t.end), ...logs.filter((l) => l.end !== null).map((l) => l.end as number)]
+  // Only today's stops: yesterday's last stop would bring back the overnight run
+  const ends = today.map((t) => t.end)
   const lastStop = ends.length ? Math.max(...ends) : null
   const currentTask = sheet === 'overnight' ? overnight?.task : fresh?.task
   const currentLabel = sheet === 'overnight' ? (overnight ? logLabel(overnight) : null) : fresh?.project ?? null
@@ -163,7 +164,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
             </Callout.Root>
           )}
 
-          {!overnight && !done && !notice && !isClosed(`open-${openCount(fixes)}`) && (
+          {!overnight && !done && (!notice || isClosed(notice)) && !isClosed(`open-${openCount(fixes)}`) && (
             <Callout.Root size="1" color="amber" mb="2" className="ph-callout">
               <Callout.Icon><ExclamationTriangleIcon /></Callout.Icon>
               <Callout.Text size="1">{openCount(fixes) === 1 ? '1 thing' : `${openCount(fixes)} things`} in yesterday still need a look. They'll be waiting on the web, on your computer.</Callout.Text>
@@ -257,7 +258,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
               <Flex align="center" justify="between">
                 <IconButton size="3" radius="full" variant="soft" color="gray" aria-label="Close" onClick={() => { setSheet(null); setConfirmStop(false); setPicker(false) }}><Cross2Icon /></IconButton>
                 <Text size="2" weight="bold" className="caps">Edit time log</Text>
-                <IconButton size="3" radius="full" aria-label="Save" onClick={() => { setSheet(null); setConfirmStop(false); setPicker(false) }}><CheckIcon /></IconButton>
+                {sheet === 'fresh' ? <IconButton size="3" radius="full" aria-label="Save" onClick={() => { setSheet(null); setConfirmStop(false); setPicker(false) }}><CheckIcon /></IconButton> : <span className="ph-head-gap" aria-hidden />}
               </Flex>
 
               <Text as="div" size="7" weight="bold" mt="2" className="mono">{short(now - runStart, true)}</Text>
@@ -356,7 +357,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
                     <Button size="2" variant="soft" color="gray" onClick={() => fixOvernight({ kind: 'custom', end: now })}>Stop now</Button>
                   </Flex>
                 </Flex>
-              ) : (
+              ) : sheet === 'fresh' && (
                 <Flex justify="center">
                   <button className="stop-btn" aria-label="Stop timer" onClick={() => (sheet === 'fresh' ? stopFresh() : setConfirmStop(true))}><span /></button>
                 </Flex>

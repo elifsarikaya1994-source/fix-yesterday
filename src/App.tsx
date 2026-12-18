@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Flex, SegmentedControl, Text } from '@radix-ui/themes'
 import { DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
-import { EMPTY, ISSUE_ORDER, NOW, SUGGESTED, derivePlans, describeFix } from './model'
+import { EMPTY, ISSUE_ORDER, NOW, derivePlans, describeFix } from './model'
 import type { Fixes, IssueId, PlanEdit, PlanEdits } from './model'
 import { WebApp } from './components/WebApp'
 import { Phone } from './components/Phone'
@@ -44,7 +44,10 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (fixes === phoneRef.current) return
+    if (fixes === phoneRef.current) {
+      setSyncing(false)
+      return
+    }
     setSyncing(true)
     setSynced(false)
     const t = setTimeout(() => {
@@ -67,15 +70,12 @@ export default function App() {
 
   const apply = (id: IssueId, fix: Fixes[IssueId]) => setFixes((f) => ({ ...f, [id]: fix }))
   const undo = (id: IssueId) => setFixes((f) => ({ ...f, [id]: null }))
-  const applyAll = () =>
-    setFixes((f) => ({
-      timer: f.timer ?? SUGGESTED.timer,
-      project: f.project ?? SUGGESTED.project,
-      overlap: f.overlap ?? SUGGESTED.overlap,
-      gap: f.gap ?? SUGGESTED.gap,
-    }))
+  // The panel sends what each card currently shows, so Apply all respects choices made there
+  const applyAll = (target: Fixes) => setFixes(target)
   const reset = () => {
-    quietSync.current = true
+    phoneRef.current = EMPTY
+    setPhoneFixes(EMPTY)
+    setSyncing(false)
     setFixes(EMPTY)
     setRemind(false)
     setTags([])

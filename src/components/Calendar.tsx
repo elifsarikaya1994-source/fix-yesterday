@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Badge, Flex, Text } from '@radix-ui/themes'
 import { CalendarIcon, CheckCircledIcon, DesktopIcon, ExclamationTriangleIcon, MobileIcon } from '@radix-ui/react-icons'
-import { clock, colorOf, dur, isOpen, logLabel, openCount, projectLabel, projectOf, when } from '../model'
+import { clock, colorOf, gapEnd, gapRange, dur, isOpen, logLabel, openCount, projectLabel, projectOf, when } from '../model'
 import type { Fixes, IssueId, Plan, PlanEdit, PlanEdits } from '../model'
 import { DAY, YESTERDAY, dayNum, dayTotal, piecesOn, relative, weekday } from '../week'
 import type { Piece } from '../week'
@@ -49,7 +49,7 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, pl
   const pop = { fixes, now, onApply, onUndo }
   const open = openCount(fixes)
 
-  const logBlock = (d: number, p: Piece, i: number, lane: number, laneCount: number) => {
+  const logBlock = (d: number, p: Piece, lane: number, laneCount: number) => {
     const w = 100 / laneCount
     const style = { top: y(p.from), height: Math.max(14, y(p.to) - y(p.from)), left: `calc(${lane * w}% + 1px)`, width: `calc(${w}% - 2px)`, ['--pc' as string]: colorOf(logLabel(p.log)) }
     const icon = p.log.source === 'web' ? <DesktopIcon aria-hidden /> : <MobileIcon aria-hidden />
@@ -57,7 +57,7 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, pl
     if (p.running) {
       const fromYesterday = p.from === 0 && d > YESTERDAY
       return (
-        <EntryPopover key={`${d}-${i}`} log={p.log} issue={fixes.timer ? null : 'timer'} {...pop}>
+        <EntryPopover key={`${d}-${p.log.id}`} log={p.log} issue={fixes.timer ? null : 'timer'} {...pop}>
           <button className={p.log.noProject ? 'block log running no-project' : 'block log running'} style={style} aria-label={`Timer still running, started on ${device}. Review this`}>
             <Flex align="center" gap="1">{icon}<Text size="1" weight="medium">{compact ? '' : 'Running'}</Text></Flex>
             {!compact && <Text size="1">{fromYesterday ? `since ${when(990, now)}` : `since ${clock(p.from)} · ${device}`}</Text>}
@@ -67,7 +67,7 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, pl
       )
     }
     return (
-      <EntryPopover key={`${d}-${i}`} log={p.log} issue={d === YESTERDAY && !fixes.overlap && (p.log.id === 'a' || p.log.id === 'b') ? 'overlap' : p.log.id === 't' && isOpen('project', fixes) ? 'project' : null} {...pop}>
+      <EntryPopover key={`${d}-${p.log.id}`} log={p.log} issue={d === YESTERDAY && !fixes.overlap && (p.log.id === 'a' || p.log.id === 'b') ? 'overlap' : p.log.id === 't' && isOpen('project', fixes) ? 'project' : null} {...pop}>
       <button className={p.log.noProject ? 'block log no-project' : 'block log'} style={style} aria-label={`Logged ${clock(p.from)}–${clock(p.to)}, ${dur(p.to - p.from)}, ${device}. Open details`}>
         <Flex align="center" gap="1">{icon}<Text size="1" weight="medium">{compact ? dur(p.to - p.from) : `${clock(p.from)}–${clock(p.to)}`}</Text></Flex>
         {!compact && <Text size="1">{dur(p.to - p.from)} · {device}</Text>}
@@ -127,7 +127,7 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, pl
                 })}
               </div>
               <div className="log-area">
-                {pieces.map((p, i) => logBlock(d, p, i, laneOf[i], countOf[i]))}
+                {pieces.map((p, i) => logBlock(d, p, laneOf[i], countOf[i]))}
                 {d === YESTERDAY && !fixes.overlap && (
                   <IssuePopover id="overlap" {...pop}>
                     <button className="flag overlap" style={{ top: y(830), height: y(850) - y(830) }} aria-label="20 min counted twice. Review this">
@@ -137,7 +137,7 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, pl
                 )}
                 {d === YESTERDAY && !fixes.gap && (
                   <IssuePopover id="gap" {...pop}>
-                    <button className="flag gap" style={{ top: y(870) + 3, height: y(990) - y(870) - 6 }} aria-label="Nothing logged, 14:30–16:30. Review this">
+                    <button className="flag gap" style={{ top: y(870) + 3, height: y(gapEnd(fixes)) - y(870) - 6 }} aria-label={`Nothing logged, ${gapRange(fixes)}. Review this`}>
                       <ExclamationTriangleIcon aria-hidden /> {compact ? 'Gap' : 'Nothing logged · planned'}
                     </button>
                   </IssuePopover>
