@@ -34,19 +34,6 @@ export function Start({ onPick }: Props) {
           </button>
         </div>
         <Text size="2" color="gray">You can switch between them at any time at the top.</Text>
-<Card size="2" variant="surface">
-  <Flex direction="column" gap="2">
-    <Text size="2" weight="medium">Built for one feature: fixing yesterday on the web, and finding it right on the phone</Text>
-    <Text size="2" weight="medium" mt="1">What to try</Text>
-    <ol className="try-list">
-      <li>On the web, look at yesterday before you touch anything. What looks wrong?</li>
-      <li>Fix the three problems, from the panel on the right or by tapping them on the calendar.</li>
-      <li>Undo a fix, then apply it again.</li>
-      <li>Switch to the phone and check that it shows the same day.</li>
-      <li>Fix everything and see what's waiting at the end.</li>
-    </ol>
-  </Flex>
-</Card>
         <Card size="2" variant="surface">
           <Flex direction="column" gap="1">
             <Text size="2" weight="medium">The scenario</Text>
