@@ -356,3 +356,7 @@ button.chip:not(.outline) { background: var(--accent-3); color: var(--accent-12)
 .ws-chev { color: var(--gray-10); transition: transform 160ms ease; }
 .ws-chev.open { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .ws-chev { transition: none; } }
+.ws-title { all: unset; cursor: pointer; border-radius: var(--radius-2); }
+.ws-title:focus-visible { outline: 2px solid var(--accent-8); outline-offset: 2px; }
+.ws-toggle { margin-left: auto !important; }
+.ws-sep { height: 1px; background: var(--gray-5); margin: 0 -20px; }

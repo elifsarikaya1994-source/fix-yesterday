@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Badge, Flex, Heading, Text } from '@radix-ui/themes'
-import { CalendarIcon, CheckIcon, ChevronRightIcon, ExclamationTriangleIcon } from '@radix-ui/react-icons'
+import { Badge, Flex, Heading, IconButton, Text, Tooltip } from '@radix-ui/themes'
+import { CalendarIcon, CheckIcon, ChevronRightIcon, ExclamationTriangleIcon, PlusIcon } from '@radix-ui/react-icons'
 import { MAIN, PLANS, allFixed, clock, colorOf, projectOf } from '../model'
 import type { Fixes } from '../model'
 
@@ -15,10 +15,15 @@ function Section({ title, open: start, children }: { title: string; open: boolea
   const [open, setOpen] = useState(start)
   return (
     <Flex direction="column" gap="2">
-      <button className="ws-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <Heading size="3" as="h3">{title}</Heading>
-        <ChevronRightIcon className={open ? "ws-chev open" : "ws-chev"} aria-hidden />
-      </button>
+      <Flex align="center" gap="2">
+        <button className="ws-title" aria-expanded={open} onClick={() => setOpen((v) => !v)}><Heading size="3" as="h3">{title}</Heading></button>
+        <Tooltip content="Not part of this prototype">
+          <IconButton size="1" variant="outline" color="gray" aria-label={`Add ${title.toLowerCase().replace(/s$/, "")}`}><PlusIcon /></IconButton>
+        </Tooltip>
+        <IconButton size="1" variant="ghost" color="gray" className="ws-toggle" aria-label={open ? `Close ${title}` : `Open ${title}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <ChevronRightIcon className={open ? "ws-chev open" : "ws-chev"} />
+        </IconButton>
+      </Flex>
       {open && children}
     </Flex>
   )
@@ -57,6 +62,8 @@ export function Workspace({ fixes }: { fixes: Fixes }) {
           </Flex>
         </div>
       </Section>
+
+      <div className="ws-sep" role="separator" />
 
       <Section title="Tasks" open>
         {tasks.map((t) => (
