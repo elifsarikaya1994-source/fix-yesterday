@@ -117,7 +117,6 @@ export default function App() {
           onApplyAll={applyAll}
           syncing={syncing}
           synced={synced}
-          onViewPhone={() => setDevice('phone')}
         />
       ) : (
         <main className="phone-stage">

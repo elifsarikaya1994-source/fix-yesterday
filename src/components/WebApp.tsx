@@ -36,7 +36,6 @@ type Props = {
   onApplyAll: () => void
   syncing: boolean
   synced: boolean
-  onViewPhone: () => void
 }
 
 type View = 'calendar' | 'list' | 'timesheet'
@@ -190,7 +189,6 @@ const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
     <Flex align="center" gap="1" className="snack-sync">
       {p.syncing ? <UpdateIcon className="spin" aria-hidden /> : <MobileIcon aria-hidden />}
       <Text size="1" color="gray">{p.syncing ? 'Sending to your phone…' : 'Phone up to date'}</Text>
-      {!p.syncing && <Button size="1" variant="ghost" onClick={p.onViewPhone}>View on phone</Button>}
     </Flex>
     <IconButton size="1" variant="ghost" color="gray" aria-label="Close" onClick={() => { setLastFix([]); setClosed(true) }}><Cross2Icon /></IconButton>
   </div>
