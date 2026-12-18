@@ -1,7 +1,26 @@
-import { Badge, Button, Card, Flex, Heading, Separator, Switch, Text } from '@radix-ui/themes'
-import { CheckCircledIcon, ExclamationTriangleIcon, ResetIcon } from '@radix-ui/react-icons'
-import { CLIENT, activeIssues, billable, deriveLogs, describeFix, dur, duration, total } from '../model'
-import type { Fixes, IssueId } from '../model'
+import { Badge, Button, Card, Dialog, Flex, Heading, Separator, Switch, Table, Text } from '@radix-ui/themes'
+import { CalendarIcon, CheckCircledIcon, DesktopIcon, DownloadIcon, ExclamationTriangleIcon, MobileIcon, ResetIcon, TableIcon } from '@radix-ui/react-icons'
+import { CLIENT, PLANS, PROJECT, activeIssues, billable, clock, colorOf, deriveLogs, describeFix, dur, duration, total } from '../model'
+import type { Fixes, IssueId, Log } from '../model'
+
+// Minutes count from Thu 17 Dec 00:00
+const dateOf = (m: number) => `2026-12-${String(17 + Math.floor(m / 1440)).padStart(2, '0')}`
+const dayName = (m: number) => new Date(2026, 11, 17 + Math.floor(m / 1440)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+
+// The hours that go on the invoice, as a file the person can take anywhere
+function downloadCsv(rows: Log[], now: number) {
+  const q = (v: string) => `"${v.replace(/"/g, '""')}"`
+  const lines = [
+    ['Date', 'Start', 'End', 'Hours', 'Project', 'Client', 'Device', 'Description'].join(','),
+    ...rows.map((l) => [dateOf(l.start), clock(l.start), clock(l.end ?? now), ((duration(l, now)) / 60).toFixed(2), q(PROJECT), q(CLIENT), l.source === 'web' ? 'Web' : 'iPhone', q(l.desc ?? '')].join(',')),
+  ]
+  const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'client-a-december-2026.csv'
+  a.click()
+  URL.revokeObjectURL(url)
+}
 
 type Props = {
   fixes: Fixes
@@ -18,6 +37,9 @@ export function Summary({ fixes, now, remind, onRemind, compact, onUndo }: Props
   // Kept the overlap: the total still counts 13:50–14:10 twice, so it isn't ready to bill
   const twice = fixes.overlap?.kind === 'keep'
   const unassigned = total(logs, now) - t
+  const rows = logs.filter((l) => !l.noProject && !l.otherProject).sort((a, b) => a.start - b.start)
+  // Today's plan: the next chance to log it right from the start
+  const todayPlan = PLANS.find((p) => p.start >= 1440 && p.end > now)
   // Time that isn't on the client's project, grouped by where it went
   const others = Object.entries(logs.filter((l) => l.noProject || l.otherProject).reduce<Record<string, number>>((acc, l) => {
     const k = l.noProject ? 'none' : l.otherProject!
@@ -55,7 +77,61 @@ export function Summary({ fixes, now, remind, onRemind, compact, onUndo }: Props
           </Flex>
           <Text size={compact ? '4' : '5'} weight="bold">{dur(t)}</Text>
           {!compact && <Text size="1" color="gray">You signed up yesterday, so this is everything so far. It grows with every day you track.</Text>}
+          {!compact && (
+            <Flex gap="2" mt="2" wrap="wrap">
+              <Dialog.Root>
+                <Dialog.Trigger><Button size="2" variant="soft"><TableIcon aria-hidden /> See the hours</Button></Dialog.Trigger>
+                <Dialog.Content maxWidth="560px">
+                  <Dialog.Title>{CLIENT} · December 2026</Dialog.Title>
+                  <Dialog.Description size="2" color="gray" mb="3">The hours that go on the invoice. {PROJECT}, billable.</Dialog.Description>
+                  <Table.Root size="1" variant="surface">
+                    <Table.Header>
+                      <Table.Row>
+                        <Table.ColumnHeaderCell>Date</Table.ColumnHeaderCell>
+                        <Table.ColumnHeaderCell>Time</Table.ColumnHeaderCell>
+                        <Table.ColumnHeaderCell>Device</Table.ColumnHeaderCell>
+                        <Table.ColumnHeaderCell justify="end">Hours</Table.ColumnHeaderCell>
+                      </Table.Row>
+                    </Table.Header>
+                    <Table.Body>
+                      {rows.map((l) => (
+                        <Table.Row key={l.id}>
+                          <Table.Cell>{dayName(l.start)}</Table.Cell>
+                          <Table.Cell className="mono">{clock(l.start)}–{clock(l.end ?? now)}</Table.Cell>
+                          <Table.Cell><Flex align="center" gap="1">{l.source === 'web' ? <DesktopIcon aria-hidden /> : <MobileIcon aria-hidden />}{l.source === 'web' ? 'Web' : 'iPhone'}</Flex></Table.Cell>
+                          <Table.Cell justify="end" className="mono">{dur(duration(l, now))}</Table.Cell>
+                        </Table.Row>
+                      ))}
+                      <Table.Row>
+                        <Table.RowHeaderCell colSpan={3}>Total</Table.RowHeaderCell>
+                        <Table.Cell justify="end" className="mono"><Text weight="bold">{dur(t)}</Text></Table.Cell>
+                      </Table.Row>
+                    </Table.Body>
+                  </Table.Root>
+                  <Flex gap="2" mt="4" justify="end">
+                    <Dialog.Close><Button variant="soft" color="gray">Close</Button></Dialog.Close>
+                    <Button onClick={() => downloadCsv(rows, now)}><DownloadIcon aria-hidden /> Download CSV</Button>
+                  </Flex>
+                </Dialog.Content>
+              </Dialog.Root>
+              <Button size="2" variant="outline" color="gray" onClick={() => downloadCsv(rows, now)}><DownloadIcon aria-hidden /> Download CSV</Button>
+            </Flex>
+          )}
         </Flex>
+        {todayPlan && (
+          <>
+            <Separator size="4" />
+            <Flex direction="column" gap="1">
+              <Text size="2" weight="medium">Today</Text>
+              <span className="info-line">
+                <CalendarIcon aria-hidden />
+                <span className="cal-dot" style={{ background: colorOf(todayPlan.label) }} aria-hidden />
+                <Text size="2">{clock(todayPlan.start)}–{clock(todayPlan.end)} · {todayPlan.title}</Text>
+              </span>
+              <Text size="1" color="gray">When you start, link your timer to this plan. Then there's nothing to fix tomorrow.</Text>
+            </Flex>
+          </>
+        )}
         <Separator size="4" />
         <Text as="label" size="2">
           <Flex gap="2" align="start">
