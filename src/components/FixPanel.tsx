@@ -17,7 +17,7 @@ type Props = {
   onApplyAll: (target: Fixes) => void
 }
 
-type Drafts = Partial<{ [K in IssueId]: Fixes[K] | null }>
+type Drafts = Partial<{ [K in IssueId]: Fixes[K] | null | 'skip' }>
 
 // What Apply all will do with each card as it stands now, one short line each
 function willDo(id: IssueId, f: Fixes): string {
@@ -46,16 +46,21 @@ export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onAppl
   const [drafts, setDrafts] = useState<Drafts>({})
   const current = total(deriveLogs(fixes), now)
   // Each open card counts as what it shows now; a card with nothing valid falls back to the suggestion
-  const pickFix = <K extends IssueId>(k: K): Fixes[K] => (fixes[k] ?? drafts[k] ?? SUGGESTED[k]) as Fixes[K]
+  // A skipped card stays open: Apply all leaves it as it is
+  const pickFix = <K extends IssueId>(k: K): Fixes[K] => (fixes[k] ?? (drafts[k] === 'skip' ? null : drafts[k] ?? SUGGESTED[k])) as Fixes[K]
   const merged: Fixes = { timer: pickFix('timer'), project: pickFix('project'), overlap: pickFix('overlap'), gap: pickFix('gap') }
   const after = total(deriveLogs(merged), now)
   const issues = activeIssues(fixes)
   const openIds = activeIssues(merged).filter((k) => fixes[k] === null)
+  const skipped = openIds.filter((k) => merged[k] === null)
   const done = allFixed(fixes)
   const tlog = deriveLogs(fixes).find((l) => l.id === 't')
   // Plans change too once yesterday is right: say so before it happens
-  const planAfter = derivePlans(merged, {}).filter((p) => p.start < 1440)
-  const planLine = `Mark yesterday's plans done: ${planAfter.map((p) => `${clock(p.start)}–${clock(p.end)}`).join(', ')}`
+  const planAfter = allFixed(merged) ? derivePlans(merged, {}).filter((p) => p.start < 1440) : []
+  const planText = (p: (typeof planAfter)[number]) =>
+    p.ids && p.ids.length > 1
+      ? `Merge plans ${p.title.split(', ').join(' + ')} into ${clock(p.start)}–${clock(p.end)}, marked done`
+      : `Mark plan ${p.title} (${clock(p.start)}–${clock(p.end)}) done`
 
   return (
     <Flex direction="column" gap="3" className="fix-panel">
@@ -103,15 +108,15 @@ export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onAppl
             {openIds.map((id) => (
               <Flex key={id} align="center" gap="2">
                 <span className="num sm">{issues.indexOf(id) + 1}</span>
-                <Text size="1">{willDo(id, merged)}</Text>
+                <Text size="1" color={skipped.includes(id) ? 'amber' : undefined}>{skipped.includes(id) ? 'Skip the overlap for now: it stays flagged' : willDo(id, merged)}</Text>
               </Flex>
             ))}
-            {planAfter.length > 0 && (
-              <Flex align="center" gap="2">
+            {planAfter.map((p) => (
+              <Flex key={p.id} align="center" gap="2">
                 <CalendarIcon width={14} height={14} aria-hidden />
-                <Text size="1">{planLine}</Text>
+                <Text size="1">{planText(p)}</Text>
               </Flex>
-            )}
+            ))}
           </Flex>
           <Button size="3" className="apply-all" onClick={() => onApplyAll(merged)}>
             <MagicWandIcon /> Apply all

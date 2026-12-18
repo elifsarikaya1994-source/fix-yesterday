@@ -14,7 +14,7 @@ type Props = {
   onUndo: (id: IssueId) => void
   noTags?: boolean // when the plan is already named above, as on the phone
   wheel?: boolean // phone: pick the stop time on wheels
-  onDraft?: (fix: Fixes[IssueId] | null) => void // what the card would apply right now
+  onDraft?: (fix: Fixes[IssueId] | null | 'skip') => void // what the card would apply right now; 'skip' leaves it open
 }
 
 // The gap's title follows the timer: deleting it makes the gap longer
@@ -110,10 +110,10 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel, onDraft }:
     const t = parseClock(endTime)
     return t === null ? null : Number(endDay) * 1440 + t
   })()
-  const draft: Fixes[IssueId] | null =
+  const draft: Fixes[IssueId] | null | 'skip' =
     id === 'timer' ? (stopAt === null || stopAt <= 990 || stopAt > NOW ? null : stopAt === 17 * 60 ? { kind: 'plan' } : { kind: 'custom', end: stopAt })
     : id === 'project' ? (choice === 'none' ? { kind: 'none' } : pick ? fixFor(pick.label, pick.task) : null)
-    : id === 'overlap' ? { kind: choice as 'merge' | 'trim' | 'trimFirst' | 'keep' }
+    : id === 'overlap' ? (choice === 'skip' ? 'skip' : { kind: choice as 'merge' | 'trim' | 'trimFirst' })
     : choice === 'plan' ? { kind: 'plan' } : choice === 'adjust' ? { kind: 'adjust' }
     : other ? { kind: 'other', label: other.label, task: other.task, desc: desc.trim() || undefined, updatePlan: other.label !== MAIN && updatePlan } : null
   const draftKey = JSON.stringify(draft)
@@ -144,7 +144,7 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel, onDraft }:
       if (!pick) return setError('Pick a project first.')
       return onApply('project', fixFor(pick.label, pick.task))
     }
-    if (id === 'overlap') return onApply('overlap', { kind: choice as 'merge' | 'trim' | 'trimFirst' | 'keep' })
+    if (id === 'overlap') return onApply('overlap', { kind: choice as 'merge' | 'trim' | 'trimFirst' })
     if (choice === 'plan') return onApply('gap', { kind: 'plan' })
     if (choice === 'adjust') return onApply('gap', { kind: 'adjust' })
     if (!other) return setError('Pick a project for it.')
@@ -226,8 +226,9 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel, onDraft }:
         <Option value="merge" label="Merge into 13:00–14:30" open={false} tag={<Badge size="1" variant="soft" className="option-tag">Suggested</Badge>} />
         <Option value="trim" label="Keep both, start the second at 14:10" open={false} />
         <Option value="trimFirst" label="Keep both, end the first at 13:50" open={false} />
-        <Option value="keep" label="Keep both as they are" open={choice === 'keep'}>
-          <Text size="1" color="gray">Your total will still count 13:50–14:10 twice.</Text>
+        {/* Both logs are on the same project and client, so the same minutes can't be billed twice: no "keep both". */}
+        <Option value="skip" label="Skip for now" open={choice === 'skip'}>
+          <Text size="1" color="amber">It stays flagged on the calendar, and the total counts 13:50–14:10 twice until you fix it.</Text>
         </Option>
       </>)}
 
@@ -253,7 +254,7 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel, onDraft }:
       </>)}
 
       {err}
-      <Flex justify="end">{applyBtn}</Flex>
+      {!(id === 'overlap' && choice === 'skip') && <Flex justify="end">{applyBtn}</Flex>}
     </Flex>
   )
 }

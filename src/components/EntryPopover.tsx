@@ -68,20 +68,20 @@ export function AiMenu({ plan, fixes, now }: { plan: Plan; fixes: Fixes; now: nu
   ]
   return (
     <Popover.Root onOpenChange={() => setAnswer(null)}>
-      <Tooltip content="Ask AI">
+      <Tooltip content="Ask AI · concept">
         <Popover.Trigger>
           <IconButton size="2" variant="ghost" aria-label="Ask AI about this plan"><SparkleIcon /></IconButton>
         </Popover.Trigger>
       </Tooltip>
       <Popover.Content width="320px" side="bottom" align="start" collisionPadding={12}>
         <Flex direction="column" gap="2">
-          <Flex align="center" gap="2"><SparkleIcon /><Text size="2" weight="medium">Ask AI about {name}</Text></Flex>
+          <Flex align="center" gap="2"><SparkleIcon /><Text size="2" weight="medium">Ask AI about {name}</Text><Badge size="1" color="gray" variant="surface">Concept</Badge></Flex>
+          <Text size="1" color="gray">A future idea, not built. These answers are written in advance from this page's data.</Text>
           {qs.map((x) => (
             <button key={x.q} className="ai-q" onClick={() => setAnswer(x.a)}>{x.q}</button>
           ))}
           {answer && <Box className="ai-a"><Text size="2">{answer}</Text></Box>}
           <TextField.Root size="2" disabled placeholder={`Ask anything about ${name}…`} aria-label="Ask anything" />
-          <Text size="1" color="gray">Free questions aren't part of this prototype.</Text>
         </Flex>
       </Popover.Content>
     </Popover.Root>
@@ -109,6 +109,7 @@ export function EntryPopover(p: Props) {
               <Text size="1" weight="bold" color="gray" className="caps">{label}</Text>
             </Flex>
             <Flex align="center" gap="3">
+            {isPlan && <AiMenu plan={p.plan!} fixes={p.fixes} now={p.now} />}
             <Popover.Close>
               <IconButton size="1" variant="ghost" color="gray" aria-label="Close"><Cross2Icon /></IconButton>
             </Popover.Close>
