@@ -28,7 +28,6 @@ type Props = {
   notice: string
   remind: boolean
   onRemind: (v: boolean) => void
-  onSwitchToWeb: () => void
   onApply: (id: IssueId, fix: Fixes[IssueId]) => void
 }
 
@@ -61,7 +60,7 @@ const ProjectLine = ({ has }: { has: boolean }) =>
     <Text size="2" color="gray"><span className="ph-folder none" aria-hidden />No project</Text>
   )
 
-export function Phone({ fixes, now, syncing, notice, remind, onRemind, onSwitchToWeb, onApply }: Props) {
+export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }: Props) {
   const logs = deriveLogs(fixes)
   const overnight = logs.find((l) => l.end === null)
   const done = allFixed(fixes)
@@ -71,6 +70,10 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onSwitchT
   const [confirmStop, setConfirmStop] = useState(false)
   const [picker, setPicker] = useState(false)
   const [billable, setBillable] = useState(true)
+  // Warnings the person closed; they come back if something changes
+  const [closed, setClosed] = useState<string[]>([])
+  const close = (key: string) => setClosed((c) => [...c, key])
+  const isClosed = (key: string) => closed.includes(key)
 
   const upcoming = PLANS.find((p) => p.end > now && p.start <= now + LOOKAHEAD)
   const yesterday = logs.filter((l) => l.end !== null).sort((a, b) => b.start - a.start)
@@ -127,28 +130,27 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onSwitchT
         </div>
 
         <div className="phone-body">
-          {notice && (
-            <Callout.Root size="1" color="grass" mb="2" role="status">
+          {notice && !isClosed(notice) && (
+            <Callout.Root size="1" color="grass" mb="2" role="status" className="ph-callout">
               <Callout.Icon><DesktopIcon /></Callout.Icon>
               <Callout.Text size="1">Updated on the web: {notice}</Callout.Text>
+              <IconButton size="1" variant="ghost" color="grass" className="callout-x" aria-label="Close" onClick={() => close(notice)}><Cross2Icon /></IconButton>
             </Callout.Root>
           )}
-          {overnight && !notice && (
-            <Callout.Root size="1" color="amber" mb="2">
+          {overnight && !notice && !isClosed('overnight') && (
+            <Callout.Root size="1" color="amber" mb="2" className="ph-callout">
               <Callout.Icon><ExclamationTriangleIcon /></Callout.Icon>
               <Callout.Text size="1">This timer has run all night.</Callout.Text>
-              <Flex gap="2" wrap="wrap">
-                <Button size="1" color="amber" onClick={() => setSheet('overnight')}>Review here</Button>
-                <Button size="1" variant="soft" color="amber" onClick={onSwitchToWeb}><DesktopIcon aria-hidden /> Fix yesterday on web</Button>
-              </Flex>
+              <Button size="1" color="amber" onClick={() => setSheet('overnight')}>Review</Button>
+              <IconButton size="1" variant="ghost" color="amber" className="callout-x" aria-label="Close" onClick={() => close('overnight')}><Cross2Icon /></IconButton>
             </Callout.Root>
           )}
 
-          {!overnight && !done && !notice && (
-            <Callout.Root size="1" color="amber" mb="2">
+          {!overnight && !done && !notice && !isClosed(`open-${openCount(fixes)}`) && (
+            <Callout.Root size="1" color="amber" mb="2" className="ph-callout">
               <Callout.Icon><ExclamationTriangleIcon /></Callout.Icon>
-              <Callout.Text size="1">{openCount(fixes) === 1 ? '1 thing' : `${openCount(fixes)} things`} in yesterday still need a look.</Callout.Text>
-              <Button size="1" variant="soft" color="amber" onClick={onSwitchToWeb}><DesktopIcon aria-hidden /> Fix on web</Button>
+              <Callout.Text size="1">{openCount(fixes) === 1 ? '1 thing' : `${openCount(fixes)} things`} in yesterday still need a look. They'll be waiting on the web, on your computer.</Callout.Text>
+              <IconButton size="1" variant="ghost" color="amber" className="callout-x" aria-label="Close" onClick={() => close(`open-${openCount(fixes)}`)}><Cross2Icon /></IconButton>
             </Callout.Root>
           )}
 

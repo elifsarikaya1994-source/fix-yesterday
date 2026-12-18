@@ -226,3 +226,6 @@ button.chip:not(.outline) { background: var(--accent-3); color: var(--accent-12)
 .ph-confirm { text-align: center; padding: 8px; background: var(--amber-2); border-radius: var(--radius-3); }
 .phone-tabs { background: var(--color-panel-solid); }
 @media (prefers-reduced-motion: reduce) { .ph-sheet, .ph-sheet-wrap { animation: none; } }
+.ph-callout { position: relative; padding-right: 32px; }
+.callout-x { position: absolute; top: 8px; right: 8px; }
+.ph-callout .rt-Button { justify-self: start; }

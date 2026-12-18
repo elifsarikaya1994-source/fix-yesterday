@@ -127,7 +127,6 @@ export default function App() {
             notice={notice}
             remind={remind}
             onRemind={setRemind}
-            onSwitchToWeb={() => setDevice('web')}
             onApply={(id, fix) => { quietSync.current = true; apply(id, fix) }}
           />
         </main>
