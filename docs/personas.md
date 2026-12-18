@@ -1,6 +1,6 @@
 # Persona
 
-**An assumption, not research.** Built from the brief and from my own use of Toggl on the web and the phone during this assignment. To be checked with real freelancers ([hypotheses and test methods](hypotheses.md)).
+**An assumption, not research.** Built from the brief and from my own use of Toggl on the web and the phone during this assignment. To be checked with real freelancers ([hypotheses and test methods](hypotheses.md)). See also: [assumptions](assumptions.md) · [out of scope](out-of-scope.md)
 
 ## Proto-persona: a freelancer who bills by the hour
 

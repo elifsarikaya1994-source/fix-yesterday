@@ -28,13 +28,16 @@ The prototype lets them fix yesterday on the web or on the phone, see what will 
 
 ## Assumptions
 
-The persona, the scenario and the reasons a new user might leave on day two are assumptions, not research. More in three pages:
+The persona, the scenario and the reasons a new user might leave on day two are assumptions, not research. More in four pages:
 
 - [Persona](docs/personas.md)
 - [Hypotheses and test methods](docs/hypotheses.md): eight hypotheses, how I'd test each one, and what I'd test first
 - [Assumptions](docs/assumptions.md): the one the design rests on, and the ones about the scenario
+- [Out of scope, on purpose](docs/out-of-scope.md): what I left out, and why
 
 ## Out of scope
+
+The main ones are below; the full list, with a reason for each, is in [docs/out-of-scope.md](docs/out-of-scope.md).
 
 - Two pieces of work at the same time (for example, two clients in parallel)
 - Real AI. The "Ask AI" menu on a plan is marked **Concept**, and its answers are written in advance.

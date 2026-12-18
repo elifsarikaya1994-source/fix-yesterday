@@ -1,6 +1,6 @@
 # Assumptions
 
-The brief answers no questions, so I made these assumptions. None of them is research. The ones worth testing are in [hypotheses and test methods](hypotheses.md).
+The brief answers no questions, so I made these assumptions. None of them is research. The ones worth testing are in [hypotheses and test methods](hypotheses.md). See also: [persona](personas.md) · [out of scope](out-of-scope.md)
 
 ## The assumption the design rests on
 

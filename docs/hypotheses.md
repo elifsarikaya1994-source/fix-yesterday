@@ -1,6 +1,6 @@
 # Hypotheses and test methods
 
-**Assumptions to test, not findings.** Each hypothesis says how I'd test it and what answer would prove it wrong. They rest on the [persona](personas.md) and the [assumptions](assumptions.md).
+**Assumptions to test, not findings.** Each hypothesis says how I'd test it and what answer would prove it wrong. They rest on the [persona](personas.md) and the [assumptions](assumptions.md). What I left out is in [out of scope](out-of-scope.md).
 
 | # | Hypothesis | How I'd test it | It's wrong if… |
 |---|---|---|---|
