@@ -141,3 +141,10 @@ body { background: var(--gray-2); overflow: hidden; }
 @media (max-width: 860px) { .snackbar.with-panel { left: 50%; max-width: calc(100% - 32px); } }
 .info-line { display: inline-flex; align-items: center; gap: 6px; }
 .review-btn { font-weight: 600; }
+.info-lines { display: flex; flex-direction: column; gap: 4px; }
+.overlap-line { color: var(--amber-11); font-weight: 500; }
+.option-row { flex-wrap: nowrap; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+.option-label { white-space: nowrap; flex: none; }
+.option-tag { flex: 0 1 auto !important; display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rt-RadioGroupItem { min-width: 0; max-width: 100%; }
+.rt-RadioGroupItemInner { min-width: 0; flex: 1 1 auto; overflow: hidden; }

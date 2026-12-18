@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Badge, Button, Flex, RadioGroup, Select, Text, TextField } from '@radix-ui/themes'
-import { CheckCircledIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
-import { NOW, dayLabel, describeFix, parseClock, when } from '../model'
+import { CalendarIcon, CheckCircledIcon, DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
+import { NOW, PLANS, dayLabel, describeFix, parseClock, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 
 type Props = {
@@ -23,12 +23,20 @@ export const ISSUE_COPY: Record<IssueId, { title: string; doneTitle: string; bod
   overlap: {
     title: '20 min counted twice',
     doneTitle: 'Overlapping logs',
-    body: () => '13:00–14:10 (web) and 13:50–14:30 (iPhone) overlap from 13:50 to 14:10.',
+body: () => (
+  <span className="info-lines">
+    <span className="info-line"><DesktopIcon aria-hidden /> 13:00–14:10 · Web</span>
+    <span className="info-line"><MobileIcon aria-hidden /> 13:50–14:30 · iPhone</span>
+    <span className="info-line overlap-line">Overlap 13:50–14:10</span>
+  </span>
+),
   },
   gap: {
     title: 'Nothing logged, 14:30–16:30',
     doneTitle: 'Gap 14:30–16:30',
-    body: () => 'Your plan says you were working for Client A then.',
+body: () => (
+  <span className="info-line"><CalendarIcon aria-hidden /> Planned · {PLANS[1].label}</span>
+),
   },
 }
 
@@ -80,19 +88,21 @@ export function IssueFix({ id, fixes, onApply, onUndo }: Props) {
     return onApply('gap', { kind: 'custom', start: s, end: e })
   }
 
+  // The plan the suggestion comes from, named so the person can tell which plan it is
+  const planTag = `From plan "${PLANS[1].label}"`
   const options: Record<IssueId, { value: string; label: string; suggested?: boolean; tag?: string }[]> = {
     timer: [
-      { value: 'plan', label: 'Stop at 17:00, when your plan ended', suggested: true },
+      { value: 'plan', label: 'Stop at 17:00', suggested: true, tag: planTag },
       { value: 'custom', label: 'Stop at another time' },
       { value: 'delete', label: 'Delete this timer' },
     ],
     overlap: [
-      { value: 'merge', label: 'Merge into one log, 13:00–14:30', suggested: true, tag: 'Suggested' },
+      { value: 'merge', label: 'Merge into 13:00–14:30', suggested: true, tag: 'Suggested' },
       { value: 'trim', label: 'Keep both, start the second at 14:10' },
       { value: 'keep', label: 'Keep both as they are' },
     ],
     gap: [
-      { value: 'plan', label: 'Add 14:30–16:30 for Client A', suggested: true },
+      { value: 'plan', label: 'Add 14:30–16:30', suggested: true, tag: planTag },
       { value: 'custom', label: 'Add part of it' },
       { value: 'empty', label: "Leave it empty, I wasn't working" },
     ],
@@ -103,9 +113,9 @@ export function IssueFix({ id, fixes, onApply, onUndo }: Props) {
       <RadioGroup.Root size="2" value={choice} onValueChange={(v) => { setChoice(v); setError('') }}>
         {options[id].map((o) => (
           <RadioGroup.Item key={o.value} value={o.value}>
-            <Flex gap="2" align="center" wrap="wrap">
-              <Text size="2">{o.label}</Text>
-              {o.suggested && <Badge size="1" variant="soft">{o.tag ?? 'From your plan'}</Badge>}
+            <Flex gap="2" align="center" className="option-row">
+              <Text size="2" className="option-label">{o.label}</Text>
+              {o.suggested && <Badge size="1" variant="soft" className="option-tag" title={o.tag}>{o.tag}</Badge>}
             </Flex>
           </RadioGroup.Item>
         ))}
