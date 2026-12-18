@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Badge, Box, Button, Flex, Heading, Text } from '@radix-ui/themes'
+import { Button, Flex, SegmentedControl, Text } from '@radix-ui/themes'
 import { DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
 import { EMPTY, ISSUE_ORDER, NOW, SUGGESTED, describeFix } from './model'
 import type { Fixes, IssueId } from './model'
-import { Calendar } from './components/Calendar'
-import { FixPanel } from './components/FixPanel'
+import { WebApp } from './components/WebApp'
 import { Phone } from './components/Phone'
+import { Start } from './components/Start'
 
 const SYNC_DELAY = 1200
 
@@ -19,11 +19,15 @@ function changes(before: Fixes, after: Fixes) {
   return out.join(' · ')
 }
 
+type Device = 'web' | 'phone'
+
 export default function App() {
+  const [device, setDevice] = useState<Device | null>(null)
   const [fixes, setFixes] = useState<Fixes>(EMPTY)
   const [phoneFixes, setPhoneFixes] = useState<Fixes>(EMPTY)
   const [syncing, setSyncing] = useState(false)
   const [notice, setNotice] = useState('')
+  const [synced, setSynced] = useState(false)
   const [remind, setRemind] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const phoneRef = useRef(phoneFixes)
@@ -37,13 +41,19 @@ export default function App() {
   useEffect(() => {
     if (fixes === phoneRef.current) return
     setSyncing(true)
+    setSynced(false)
     const t = setTimeout(() => {
       const msg = changes(phoneRef.current, fixes)
       phoneRef.current = fixes
       setPhoneFixes(fixes)
       setSyncing(false)
-      if (quietSync.current) { quietSync.current = false; setNotice('') }
-      else if (msg) setNotice(msg)
+      if (quietSync.current) {
+        quietSync.current = false
+        setNotice('')
+      } else if (msg) {
+        setNotice(msg)
+        setSynced(true)
+      }
     }, SYNC_DELAY)
     return () => clearTimeout(t)
   }, [fixes])
@@ -63,47 +73,53 @@ export default function App() {
     setFixes(EMPTY)
     setRemind(false)
     setNotice('')
+    setSynced(false)
+    setDevice(null)
   }
 
   return (
-    <Box className="page">
-      <Flex justify="between" align="center" wrap="wrap" gap="3" mb="4">
-        <Box>
-          <Heading size="5">Fix yesterday</Heading>
-          <Text size="2" color="gray">
-            Prototype with fake data. It's Friday 09:12. You signed up yesterday and you're opening the web app on your laptop.
-          </Text>
-        </Box>
-        <Button variant="soft" color="gray" onClick={reset}>
-          <ResetIcon /> Start over
-        </Button>
-      </Flex>
-
-      <div className="stage">
-        <section className="device web" aria-label="Web app">
-          <Flex align="center" gap="2" className="device-label">
-            <DesktopIcon /> <Text size="1" weight="medium">Web</Text>
-            <Badge size="1" variant="soft" color="gray">Laptop</Badge>
+    <div className="shell">
+      <header className="topbar">
+        <Flex align="center" gap="3" className="topbar-left">
+          <Text size="2" weight="bold">Fix yesterday</Text>
+          <Text size="1" color="gray" className="hide-sm">Prototype · fake data · Friday 09:12, the morning after</Text>
+        </Flex>
+        {device ? (
+          <SegmentedControl.Root value={device} onValueChange={(v) => setDevice(v as Device)} size="2">
+            <SegmentedControl.Item value="web">
+              <Flex align="center" gap="1"><DesktopIcon aria-hidden /> Web</Flex>
+            </SegmentedControl.Item>
+            <SegmentedControl.Item value="phone">
+              <Flex align="center" gap="1"><MobileIcon aria-hidden /> Phone</Flex>
+            </SegmentedControl.Item>
+          </SegmentedControl.Root>
+        ) : <span />}
+        {device ? (
+          <Flex justify="end" className="topbar-right">
+            <Button variant="soft" color="gray" size="2" onClick={reset}>
+              <ResetIcon /> Start over
+            </Button>
           </Flex>
-          <div className="web-body">
-            <Calendar fixes={fixes} now={now} onApply={apply} onUndo={undo} />
-            <FixPanel
-              fixes={fixes}
-              now={now}
-              remind={remind}
-              onRemind={setRemind}
-              onApply={apply}
-              onUndo={undo}
-              onApplyAll={applyAll}
-            />
-          </div>
-        </section>
+        ) : <span />}
+      </header>
 
-        <section className="device mobile">
-          <Flex align="center" gap="2" className="device-label">
-            <MobileIcon /> <Text size="1" weight="medium">Phone</Text>
-            <Badge size="1" variant="soft" color="gray">Same account</Badge>
-          </Flex>
+      {device === null ? (
+        <Start onPick={setDevice} />
+      ) : device === 'web' ? (
+        <WebApp
+          fixes={fixes}
+          now={now}
+          remind={remind}
+          onRemind={setRemind}
+          onApply={apply}
+          onUndo={undo}
+          onApplyAll={applyAll}
+          syncing={syncing}
+          synced={synced}
+          onViewPhone={() => setDevice('phone')}
+        />
+      ) : (
+        <main className="phone-stage">
           <Phone
             fixes={phoneFixes}
             now={now}
@@ -111,9 +127,10 @@ export default function App() {
             notice={notice}
             remind={remind}
             onRemind={setRemind}
+            onSwitchToWeb={() => setDevice('web')}
           />
-        </section>
-      </div>
-    </Box>
+        </main>
+      )}
+    </div>
   )
 }
