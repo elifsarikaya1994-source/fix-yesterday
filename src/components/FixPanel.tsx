@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Box, Button, Card, Flex, Heading, Text } from '@radix-ui/themes'
-import { ArrowRightIcon, CalendarIcon, CheckCircledIcon, MagicWandIcon, ResetIcon } from '@radix-ui/react-icons'
+import { ArrowRightIcon, CalendarIcon, CheckCircledIcon, MagicWandIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
 import { MAIN, SUGGESTED, activeIssues, allFixed, clock, colorOf, derivePlans, deriveLogs, describeFix, dur, gapRange, projectOf, total, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { IssueFix, ISSUE_COPY, issueTitle } from './IssueFix'
@@ -15,6 +15,7 @@ type Props = {
   onApply: (id: IssueId, fix: Fixes[IssueId]) => void
   onUndo: (id: IssueId) => void
   onApplyAll: (target: Fixes) => void
+  fromPhone?: IssueId[]
 }
 
 type Drafts = Partial<{ [K in IssueId]: Fixes[K] | null | 'skip' }>
@@ -42,7 +43,7 @@ function willDo(id: IssueId, f: Fixes): string {
     : 'Change the plans to what happened'
 }
 
-export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onApplyAll }: Props) {
+export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onApplyAll, fromPhone = [] }: Props) {
   const [drafts, setDrafts] = useState<Drafts>({})
   const current = total(deriveLogs(fixes), now)
   // Each open card counts as what it shows now; a card with nothing valid falls back to the suggestion
@@ -64,7 +65,7 @@ export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onAppl
   return (
     <Flex direction="column" gap="3" className="fix-panel">
       {done ? (
-        <Summary fixes={fixes} now={now} remind={remind} onRemind={onRemind} onUndo={onUndo} />
+        <Summary fixes={fixes} now={now} remind={remind} onRemind={onRemind} onUndo={onUndo} fromPhone={fromPhone} />
       ) : (
         <Flex direction="column" gap="2" className="panel-head">
           <Heading size="5">Yesterday needs a look</Heading>
@@ -87,7 +88,7 @@ export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onAppl
       {!done && issues.map((id, i) => fixes[id] ? (
         <Flex key={id} align="center" gap="2" className="issue-done">
           <CheckCircledIcon color="var(--grass-10)" aria-hidden />
-          <Text size="2" className="issue-done-text">{describeFix(id, fixes)}</Text>
+          <Text size="2" className="issue-done-text">{describeFix(id, fixes)}{fromPhone.includes(id) && <Text color="gray"> · <MobileIcon className="inline-ic" aria-hidden /> on iPhone</Text>}</Text>
           <Button size="1" variant="ghost" onClick={() => onUndo(id)} aria-label={`Undo: ${describeFix(id, fixes)}`}><ResetIcon /> Undo</Button>
         </Flex>
       ) : (

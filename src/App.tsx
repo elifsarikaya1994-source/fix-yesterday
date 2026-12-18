@@ -36,6 +36,10 @@ export default function App() {
   // Timers on the phone this morning: kept here so the web shows them as well
   const [fresh, setFresh] = useState<Fresh | null>(null)
   const [today, setToday] = useState<Done[]>([])
+  // Fixes made on the phone, so the web can say where they came from
+  const [fromPhone, setFromPhone] = useState<IssueId[]>([])
+  const [phoneNote, setPhoneNote] = useState('')
+  const notPhone = (id: IssueId) => setFromPhone((s) => s.filter((x) => x !== id))
   const editPlan = (id: string, e: PlanEdit) => setPlanEdits((m) => ({ ...m, [id]: { ...m[id], ...e } }))
   const toggleTag = (t: string) => setTags((ts) => (ts.includes(t) ? ts.filter((x) => x !== t) : [...ts, t]))
   const [seconds, setSeconds] = useState(0)
@@ -79,9 +83,9 @@ export default function App() {
     linkedPlan: fresh?.linkedId ?? null,
   }
 
-  const apply = (id: IssueId, fix: Fixes[IssueId]) => setFixes((f) => ({ ...f, [id]: fix }))
+  const apply = (id: IssueId, fix: Fixes[IssueId]) => { notPhone(id); setFixes((f) => ({ ...f, [id]: fix })) }
   const editLog = (id: string, e: LogEdit) => setFixes((f) => ({ ...f, edits: { ...f.edits, [id]: e } }))
-  const undo = (id: IssueId) => setFixes((f) => ({ ...f, [id]: null }))
+  const undo = (id: IssueId) => { notPhone(id); setFixes((f) => ({ ...f, [id]: null })) }
   // The panel sends what each card currently shows, so Apply all respects choices made there
   const applyAll = (target: Fixes) => setFixes(target)
   const reset = () => {
@@ -94,6 +98,8 @@ export default function App() {
     setPlanEdits({})
     setFresh(null)
     setToday([])
+    setFromPhone([])
+    setPhoneNote('')
     setNotice('')
     setSynced(false)
     setDevice(null)
@@ -144,6 +150,9 @@ export default function App() {
           plans={derivePlans(fixes, planEdits)}
           planEdits={planEdits}
           onPlanEdit={editPlan}
+          fromPhone={fromPhone}
+          phoneNote={phoneNote}
+          onPhoneNoteClose={() => setPhoneNote('')}
         />
       ) : (
         <main className="phone-stage">
@@ -160,6 +169,8 @@ export default function App() {
             setToday={setToday}
             onUndo={(id) => {
               const next = { ...fixes, [id]: null }
+              notPhone(id)
+              setPhoneNote(`Undid "${describeFix(id, fixes)}"`)
               phoneRef.current = next
               setPhoneFixes(next)
               setFixes(next)
@@ -167,6 +178,8 @@ export default function App() {
             onApply={(id, fix) => {
               // Made on the phone: shows there at once, nothing to sync back
               const next = { ...fixes, [id]: fix }
+              setFromPhone((s) => [...s.filter((x) => x !== id), id])
+              setPhoneNote(describeFix(id, next))
               phoneRef.current = next
               setPhoneFixes(next)
               setFixes(next)

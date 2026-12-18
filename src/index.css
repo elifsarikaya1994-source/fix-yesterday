@@ -361,3 +361,4 @@ button.chip:not(.outline) { background: var(--accent-3); color: var(--accent-12)
 .ws-toggle { margin-left: auto !important; }
 .ws-sep { height: 1px; background: var(--gray-5); margin: 0 -20px; }
 .ph-card-btn { white-space: nowrap; }
+.inline-ic { width: 12px; height: 12px; vertical-align: -1px; }

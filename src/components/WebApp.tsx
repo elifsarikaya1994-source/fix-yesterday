@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react'
 import { PhoneLogs } from '../phoneLogs'
-import { Button, Flex, Heading, IconButton, Popover, Select, Separator, Text, Tooltip } from '@radix-ui/themes'
+import { Button, Callout, Flex, Heading, IconButton, Popover, Select, Separator, Text, Tooltip } from '@radix-ui/themes'
 import {
   Link2Icon,
   CalendarIcon,
@@ -37,6 +37,9 @@ type Props = {
   onApply: (id: IssueId, fix: Fixes[IssueId]) => void
   onUndo: (id: IssueId) => void
   onApplyAll: (target: Fixes) => void
+  fromPhone: IssueId[]
+  phoneNote: string
+  onPhoneNoteClose: () => void
   syncing: boolean
   synced: boolean
   plans: Plan[]
@@ -185,6 +188,14 @@ const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
             {view === 'timesheet' && <Timesheet fixes={p.fixes} now={p.now} days={days} />}
           </section>
           <aside className="web-panel" aria-label="Review yesterday" inert={!panel} aria-hidden={!panel}>
+            {/* A change made on the phone says so here, as the web's change says so on the phone */}
+            {p.phoneNote && (
+              <Callout.Root size="1" color="grass" mb="3" role="status" className="ph-callout">
+                <Callout.Icon><MobileIcon /></Callout.Icon>
+                <Callout.Text size="1">Updated on your iPhone: {p.phoneNote}</Callout.Text>
+                <IconButton size="1" variant="ghost" color="grass" className="callout-x" aria-label="Close" onClick={p.onPhoneNoteClose}><Cross2Icon /></IconButton>
+              </Callout.Root>
+            )}
             <FixPanel
               fixes={p.fixes}
               now={p.now}
@@ -193,6 +204,7 @@ const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
               onApply={apply}
               onUndo={undo}
               onApplyAll={applyAll}
+              fromPhone={p.fromPhone}
             />
           </aside>
         </div>

@@ -29,9 +29,10 @@ type Props = {
   onRemind: (v: boolean) => void
   compact?: boolean
   onUndo?: (id: IssueId) => void
+  fromPhone?: IssueId[]
 }
 
-export function Summary({ fixes, now, remind, onRemind, compact, onUndo }: Props) {
+export function Summary({ fixes, now, remind, onRemind, compact, onUndo, fromPhone = [] }: Props) {
   const logs = deriveLogs(fixes)
   const t = billable(logs, now)
   // Kept the overlap: the total still counts 13:50–14:10 twice, so it isn't ready to bill
@@ -63,7 +64,7 @@ export function Summary({ fixes, now, remind, onRemind, compact, onUndo }: Props
           <Flex direction="column" gap="1">
             {activeIssues(fixes).map((id) => (
               <Flex key={id} align="center" justify="between" gap="2">
-                <Text size="1" color="gray">✓ {describeFix(id, fixes)}</Text>
+                <Text size="1" color="gray">✓ {describeFix(id, fixes)}{fromPhone.includes(id) && <> · <MobileIcon className="inline-ic" aria-hidden /> on iPhone</>}</Text>
                 {onUndo && <Button size="1" variant="ghost" onClick={() => onUndo(id)} aria-label={`Undo: ${describeFix(id, fixes)}`}><ResetIcon /> Undo</Button>}
               </Flex>
             ))}
