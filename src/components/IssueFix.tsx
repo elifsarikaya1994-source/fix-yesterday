@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Badge, Button, Flex, RadioGroup, Select, Text, TextField } from '@radix-ui/themes'
+import { Badge, Button, Flex, RadioGroup, Select, Text, TextField, Tooltip } from '@radix-ui/themes'
 import { CalendarIcon, CheckCircledIcon, DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
 import { ProjectPicker } from './ProjectPicker'
 import { Wheel } from './Wheel'
@@ -108,7 +108,7 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel }: Props) {
   const planTag = `From plan "${PLANS[1].label}"`
   const options: Record<IssueId, { value: string; label: string; suggested?: boolean; tag?: string }[]> = {
     timer: [
-      { value: 'plan', label: 'Stop at 17:00', suggested: true, tag: planTag },
+      { value: 'plan', label: `Stop at ${when(17 * 60)}`, suggested: true, tag: planTag },
       { value: 'custom', label: 'Stop at another time' },
       { value: 'delete', label: 'Delete this timer' },
     ],
@@ -136,7 +136,7 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel }: Props) {
           <RadioGroup.Item key={o.value} value={o.value}>
             <Flex gap="2" align="center" className="option-row">
               <Text size="2" className="option-label">{o.label}</Text>
-              {o.suggested && !noTags && <Badge size="1" variant="soft" className="option-tag" title={o.tag}>{o.tag}</Badge>}
+              {o.suggested && !noTags && <Tooltip content={o.tag}><Badge size="1" variant="soft" className="option-tag">{o.tag}</Badge></Tooltip>}
             </Flex>
           </RadioGroup.Item>
         ))}

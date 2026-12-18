@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Popover } from '@radix-ui/themes'
+import { Popover, Tooltip } from '@radix-ui/themes'
 import { Cross2Icon, PlusIcon } from '@radix-ui/react-icons'
 import { PROJECTS, projectLabel } from '../model'
 import { ProjectPicker } from './ProjectPicker'
@@ -22,11 +22,14 @@ export function ProjectChip({ label, task, onClick, onRemove, trigger }: ChipPro
       {task && <span className="pchip-task">{task}</span>}
     </button>
   )
+  const full = `${projectLabel(p)}${task ? ` · ${task}` : ''}`
   return (
+    <Tooltip content={full}>
     <span className="pchip" style={{ color: p.color, background: `color-mix(in srgb, ${p.color} 12%, var(--color-panel-solid))` }}>
       {trigger ? <Popover.Trigger>{main}</Popover.Trigger> : main}
       {onRemove && <button className="pchip-x" aria-label={`Remove ${p.name}`} onClick={onRemove}><Cross2Icon /></button>}
     </span>
+    </Tooltip>
   )
 }
 

@@ -353,9 +353,9 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
 
               {confirmStop && sheet === 'overnight' ? (
                 <Flex direction="column" gap="2" className="ph-confirm">
-                  <Text size="2">Stopping now logs {short(now - runStart)}. Your plan ended at 17:00.</Text>
+                  <Text size="2">Stopping now logs {short(now - runStart)}. Your plan ended {when(PLAN_END_YESTERDAY, now)}.</Text>
                   <Flex gap="2" justify="center">
-                    <Button size="2" color="amber" onClick={() => fixOvernight({ kind: 'plan' })}>Stop at 17:00</Button>
+                    <Button size="2" color="amber" onClick={() => fixOvernight({ kind: 'plan' })}>Stop at {when(PLAN_END_YESTERDAY, now)}</Button>
                     <Button size="2" variant="soft" color="gray" onClick={() => fixOvernight({ kind: 'custom', end: now })}>Stop now</Button>
                   </Flex>
                 </Flex>
