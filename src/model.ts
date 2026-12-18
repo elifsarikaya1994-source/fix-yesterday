@@ -165,7 +165,7 @@ export function derivePlans(f: Fixes, edits: PlanEdits): Plan[] {
     ps = ps.flatMap((p) =>
       p.id === 'p1' ? [{ ...p, end: 870 }]
         : p.id === 'p2' ? [
-            { ...p, id: 'pg', start: 870, end: ge, label: edits.pg?.label !== undefined ? edits.pg.label : g.label, title: g.desc || 'Untitled', logged: !!edits.pg?.logged, tags: edits.pg?.tags ?? [] },
+            { ...p, id: 'pg', start: 870, end: ge, label: edits.pg?.label !== undefined ? edits.pg.label : g.label, title: g.desc || projectOf(g.label)?.name || 'Untitled', logged: !!edits.pg?.logged, tags: edits.pg?.tags ?? [] },
             ...(ge < p.end ? [{ ...p, start: ge }] : []),
           ]
         : [p])
