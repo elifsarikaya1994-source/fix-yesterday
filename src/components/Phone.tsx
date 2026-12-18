@@ -140,7 +140,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }
           {overnight && !notice && !isClosed('overnight') && (
             <Callout.Root size="1" color="amber" mb="2" className="ph-callout">
               <Callout.Icon><ExclamationTriangleIcon /></Callout.Icon>
-              <Callout.Text size="1">This timer has run all night.</Callout.Text>
+              <Callout.Text size="1"><Text weight="bold">Timer still running</Text> · since {when(990, now)}</Callout.Text>
               <Button size="1" color="amber" onClick={() => setSheet('overnight')}>Review</Button>
               <IconButton size="1" variant="ghost" color="amber" className="callout-x" aria-label="Close" onClick={() => close('overnight')}><Cross2Icon /></IconButton>
             </Callout.Root>
