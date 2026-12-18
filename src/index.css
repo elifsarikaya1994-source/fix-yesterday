@@ -322,3 +322,6 @@ button.chip:not(.outline) { background: var(--accent-3); color: var(--accent-12)
 .ai-q:hover, .ai-q:focus-visible { background: var(--gray-3); }
 .ai-a { padding: 8px 10px; border-radius: var(--radius-2); background: var(--accent-2); }
 .block.log.running { border-color: var(--amber-9); }
+/* The snackbar sits beside the panel, so the panel needs no room for it */
+.web-panel { padding-bottom: 20px; }
+.panel-foot { bottom: -20px; margin: 4px -20px -20px; padding: 14px 20px 20px; }
