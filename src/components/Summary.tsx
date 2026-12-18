@@ -1,4 +1,4 @@
-import { Badge, Button, Card, Dialog, Flex, Heading, Separator, Switch, Table, Text } from '@radix-ui/themes'
+import { Badge, Button, Card, Dialog, Flex, Heading, Separator, Switch, Table, Text, Tooltip } from '@radix-ui/themes'
 import { CalendarIcon, CheckCircledIcon, DesktopIcon, DownloadIcon, ExclamationTriangleIcon, MobileIcon, ResetIcon, TableIcon } from '@radix-ui/react-icons'
 import { CLIENT, PLANS, PROJECT, activeIssues, billable, clock, colorOf, deriveLogs, describeFix, dur, duration, total } from '../model'
 import type { Fixes, IssueId, Log } from '../model'
@@ -118,6 +118,19 @@ export function Summary({ fixes, now, remind, onRemind, compact, onUndo }: Props
             </Flex>
           )}
         </Flex>
+        {/* No plan today: offer one, once, and only here */}
+        {!todayPlan && !compact && (
+          <>
+            <Separator size="4" />
+            <Flex align="center" justify="between" gap="2">
+              <Flex direction="column" gap="1">
+                <Text size="2" weight="medium">Today</Text>
+                <span className="info-line"><CalendarIcon aria-hidden /><Text size="2" color="gray">No plan for today</Text></span>
+              </Flex>
+              <Tooltip content="Not part of this prototype"><Button size="1" variant="soft">Add one</Button></Tooltip>
+            </Flex>
+          </>
+        )}
         {todayPlan && (
           <>
             <Separator size="4" />
