@@ -72,7 +72,6 @@ body { background: var(--gray-2); overflow: hidden; }
 .range-label { min-width: 170px; justify-content: center; }
 .panel-toggle { position: relative; }
 .toggle-dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber-9); }
-.web-content.no-panel { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 1100px) { .seg-label { display: none; } }
 
 .week { --plan-w: 34%; }
@@ -148,3 +147,28 @@ body { background: var(--gray-2); overflow: hidden; }
 .option-tag { flex: 0 1 auto !important; display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rt-RadioGroupItem { min-width: 0; max-width: 100%; }
 .rt-RadioGroupItemInner { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+
+button.block { cursor: pointer; }
+button.block.log:hover, button.block.plan:hover { filter: brightness(0.95); }
+button.block:focus-visible { outline: 2px solid var(--accent-9); outline-offset: 2px; }
+.caps { text-transform: uppercase; letter-spacing: 0.04em; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--radius-3); background: var(--gray-3); font-size: 13px; color: var(--gray-12); white-space: nowrap; }
+.chip:first-child { background: var(--accent-3); color: var(--accent-12); }
+
+/* Review panel slides instead of snapping */
+.web-content { transition: grid-template-columns 280ms cubic-bezier(0.2, 0, 0, 1); }
+.web-content.no-panel { grid-template-columns: minmax(0, 1fr) 0px; }
+.web-panel { min-width: 0; transition: opacity 200ms ease, transform 280ms cubic-bezier(0.2, 0, 0, 1); }
+.web-panel > * { min-width: 308px; }
+.no-panel .web-panel { opacity: 0; transform: translateX(24px); overflow: hidden; border-left-color: transparent; padding-left: 0; padding-right: 0; }
+
+/* Week / 3 days / Day and paging: days fade and slide in */
+.swap { animation: swap-in 240ms cubic-bezier(0.2, 0, 0, 1); }
+@keyframes swap-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.snackbar { animation: snack-in 220ms cubic-bezier(0.2, 0, 0, 1); }
+@keyframes snack-in { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .web-content, .web-panel { transition: none; }
+  .swap, .snackbar { animation: none; }
+}

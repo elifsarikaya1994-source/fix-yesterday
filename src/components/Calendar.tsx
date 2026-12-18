@@ -6,6 +6,7 @@ import type { Fixes, IssueId } from '../model'
 import { DAY, YESTERDAY, dayNum, dayTotal, piecesOn, relative, weekday } from '../week'
 import type { Piece } from '../week'
 import { IssuePopover } from './IssuePopover'
+import { EntryPopover } from './EntryPopover'
 
 const HOURS = Array.from({ length: 25 }, (_, i) => i * 60)
 
@@ -53,27 +54,29 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo }: Props) 
     if (p.running) {
       const fromYesterday = p.from === 0 && d > YESTERDAY
       return (
-        <IssuePopover key={`${d}-${i}`} id="timer" {...pop}>
+        <EntryPopover key={`${d}-${i}`} log={p.log} issue={fixes.timer ? null : 'timer'} {...pop}>
           <button className="block log running" style={style} aria-label={`Timer still running, started on ${device}. Review this`}>
             <Flex align="center" gap="1">{icon}<Text size="1" weight="medium">{compact ? '' : 'Running'}</Text></Flex>
             {!compact && <Text size="1">{fromYesterday ? `since ${when(990, now)}` : `since ${clock(p.from)} · ${device}`}</Text>}
             {!fromYesterday && <span className="continues">{compact ? '↓' : 'continues next day ↓'}</span>}
           </button>
-        </IssuePopover>
+        </EntryPopover>
       )
     }
     return (
-      <div key={`${d}-${i}`} className="block log" style={style} title={`${clock(p.from)}–${clock(p.to)} · ${dur(p.to - p.from)} · ${device}`}>
+      <EntryPopover key={`${d}-${i}`} log={p.log} issue={d === YESTERDAY && !fixes.overlap && (p.log.id === 'a' || p.log.id === 'b') ? 'overlap' : null} {...pop}>
+      <button className="block log" style={style} aria-label={`Logged ${clock(p.from)}–${clock(p.to)}, ${dur(p.to - p.from)}, ${device}. Open details`}>
         <Flex align="center" gap="1">{icon}<Text size="1" weight="medium">{compact ? dur(p.to - p.from) : `${clock(p.from)}–${clock(p.to)}`}</Text></Flex>
         {!compact && <Text size="1">{dur(p.to - p.from)} · {device}</Text>}
         {!compact && p.log.note && <Badge size="1" variant="surface" color="grass">{p.log.note}</Badge>}
-      </div>
+      </button>
+      </EntryPopover>
     )
   }
 
   return (
     <div ref={scroller} className={compact ? 'week compact' : 'week'}>
-      <div className="week-head" style={cols}>
+      <div key={`h-${days.join()}`} className="week-head swap" style={cols}>
         <span />
         {days.map((d) => (
           <div key={d} className={d === YESTERDAY ? 'day-head focus' : 'day-head'}>
@@ -92,7 +95,7 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo }: Props) 
         ))}
       </div>
 
-      <div className="week-body" style={cols}>
+      <div key={`b-${days.join()}-${compact}`} className="week-body swap" style={cols}>
         <div className="cal-axis" style={{ height: y(DAY) }}>
           {HOURS.slice(1, -1).map((h) => <span key={h} style={{ top: y(h) }}>{clock(h)}</span>)}
         </div>
@@ -106,9 +109,11 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo }: Props) 
               {HOURS.map((h) => <div key={h} className="hline" style={{ top: y(h) }} />)}
               <div className="plan-strip">
                 {d === YESTERDAY && PLANS.map((p) => (
-                  <div key={p.id} className="block plan" style={{ top: y(p.start), height: y(p.end) - y(p.start) }} title={`Planned ${clock(p.start)}–${clock(p.end)} · ${p.label}`}>
+                  <EntryPopover key={p.id} plan={p} {...pop}>
+                  <button className="block plan" style={{ top: y(p.start), height: y(p.end) - y(p.start) }} aria-label={`Planned ${clock(p.start)}–${clock(p.end)}, ${p.label}. Open details`}>
                     <Text size="1" weight="medium">{compact ? 'Plan' : 'Planned'}</Text>{!compact && <Text size="1">{clock(p.start)}–{clock(p.end)}</Text>}
-                  </div>
+                  </button>
+                  </EntryPopover>
                 ))}
               </div>
               <div className="log-area">

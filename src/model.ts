@@ -35,6 +35,11 @@ export function dayLabel(m: number, now: number = NOW) {
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 }
 export const when = (m: number, now: number = NOW) => `${dayLabel(m, now)}, ${clock(m)}`
+export function fullDate(m: number) {
+  const d = new Date(DAY0)
+  d.setDate(d.getDate() + Math.floor(m / 1440))
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+}
 
 export type TimerFix = { kind: 'plan' } | { kind: 'custom'; end: number } | { kind: 'delete' }
 export type OverlapFix = { kind: 'merge' } | { kind: 'trim' } | { kind: 'keep' }

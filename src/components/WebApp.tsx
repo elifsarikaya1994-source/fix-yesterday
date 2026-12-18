@@ -162,7 +162,7 @@ const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
             {view === 'list' && <ListView {...issue} days={days} />}
             {view === 'timesheet' && <Timesheet fixes={p.fixes} now={p.now} days={days} />}
           </section>
-          {panel && <aside className="web-panel" aria-label="Review yesterday">
+          <aside className="web-panel" aria-label="Review yesterday" inert={!panel} aria-hidden={!panel}>
             <FixPanel
               fixes={p.fixes}
               now={p.now}
@@ -172,7 +172,7 @@ const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
               onUndo={undo}
               onApplyAll={applyAll}
             />
-          </aside>}
+          </aside>
         </div>
 
 {!closed && (shown.length > 0 || p.syncing || p.synced) && (
