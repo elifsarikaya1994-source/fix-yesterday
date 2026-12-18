@@ -23,7 +23,7 @@ import { ProjectChip } from './ProjectChip'
 import { TagsField } from './EntryFields'
 import { IssueFix } from './IssueFix'
 import { Wheel } from './Wheel'
-import { CLIENT, PLANS, dayLabel, fixFor, logLabel, PROJECTS, projectLabel, allFixed, clock, deriveLogs, dur, duration, isOpen, openCount, when } from '../model'
+import { PLANS, dayLabel, fixFor, logLabel, PROJECTS, projectLabel, allFixed, clock, deriveLogs, dur, duration, isOpen, openCount, when } from '../model'
 import type { Done, Fixes, Fresh, IssueId } from '../model'
 import { Summary } from './Summary'
 
@@ -114,7 +114,6 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
   const runStart = sheet === 'fresh' ? fresh?.start ?? now : overnight?.start ?? now
   const hasProject = sheet === 'overnight' ? !overnight?.noProject : !!fresh?.project
   const stopAt = (f: NonNullable<Fixes['timer']>) => when(f.kind === 'custom' ? f.end : PLAN_END_YESTERDAY, now)
-  const assign = () => onApply('project', { kind: 'plan' })
   const pickForTimer = (label: string, task?: string) => onApply('project', fixFor(label, task))
   // The latest stop on any log: today's, or yesterday's last one
   // Only today's stops: yesterday's last stop would bring back the overnight run
@@ -212,7 +211,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
                     {overlapping && <Badge size="1" color="amber"><ExclamationTriangleIcon aria-hidden /> Overlaps</Badge>}
                   </Flex>
                   {l.id === 't' && isOpen('project', fixes) && (
-                    <Button size="1" color="amber" mt="2" onClick={(e) => { e.stopPropagation(); assign() }}>Assign to {CLIENT} (from plan)</Button>
+                    <Button size="1" color="amber" mt="2" className="ph-card-btn" onClick={(e) => { e.stopPropagation(); setLogSheet(l.id) }}>Pick a project</Button>
                   )}
                 </Box>
                 <Flex direction="column" align="end" justify="between"><Text size="2" weight="medium">{dur(duration(l, now))}</Text><PlayIcon aria-label="Continue" /></Flex>
