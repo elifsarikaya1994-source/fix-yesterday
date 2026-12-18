@@ -140,6 +140,14 @@ export function deriveLogs(f: Fixes): Log[] {
   return logs.sort((a, b) => a.start - b.start)
 }
 
+// A timer started on the phone this morning, and the ones already stopped
+export type Fresh = { start: number; project: string | null; task?: string; linked: string | null; linkedId?: string | null; created: boolean; dismissed: boolean }
+export type Done = { start: number; end: number; project: string | null; linked: string | null }
+export const phoneLog = (id: string, start: number, end: number | null, project: string | null, task: string | undefined, linked: string | null): Log => ({
+  id, start, end, source: 'iPhone', task,
+  noProject: !project, otherProject: project && project !== MAIN ? project : undefined,
+  note: linked ? 'Linked to plan' : undefined,
+})
 export const logLabel = (l: Log) => (l.noProject ? null : l.otherProject ?? MAIN)
 
 export type PlanEdit = { label?: string | null; logged?: boolean; tags?: string[] }

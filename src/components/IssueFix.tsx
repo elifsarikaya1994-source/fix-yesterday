@@ -4,7 +4,7 @@ import { AlertDialog, Badge, Button, Checkbox, Flex, RadioGroup, Select, Text, T
 import { CheckCircledIcon, ClockIcon, DesktopIcon, MobileIcon, ResetIcon, TrashIcon } from '@radix-ui/react-icons'
 import { ProjectField } from './ProjectChip'
 import { Wheel } from './Wheel'
-import { MAIN, NOW, PROJECT, clock, dayOption, derivePlans, fixFor, describeFix, gapRange, parseClock, projectOf, when } from '../model'
+import { MAIN, NOW, PROJECT, clock, dayLabel, dayOption, derivePlans, fixFor, describeFix, gapRange, parseClock, projectOf, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 
 type Props = {
@@ -14,6 +14,7 @@ type Props = {
   onUndo: (id: IssueId) => void
   noTags?: boolean // when the plan is already named above, as on the phone
   wheel?: boolean // phone: pick the stop time on wheels
+  hideApply?: boolean // phone: the sheet has its own Stop button at the bottom
   onDraft?: (fix: Fixes[IssueId] | null | 'skip') => void // what the card would apply right now; 'skip' leaves it open
 }
 
@@ -89,7 +90,8 @@ function Option({ value, label, tag, children, open }: { value: string; label: s
   )
 }
 
-export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel, onDraft }: Props) {
+export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel, hideApply, onDraft }: Props) {
+  const [wheelOpen, setWheelOpen] = useState(false)
   const tid = useId()
   const current = fixes[id]
   const [choice, setChoice] = useState<string>(id === 'overlap' ? 'merge' : id === 'project' ? 'pick' : 'plan')
@@ -164,7 +166,13 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel, onDraft }:
             {stopAt === 17 * 60 && <PlanTag hidden={noTags} />}
           </Flex>
           {wheel ? (
-            <Wheel value={wheelEnd} min={991} max={NOW} now={NOW} onChange={(v) => { setWheelEnd(v); setError('') }} />
+            <Flex direction="column" gap="2">
+              {/* The wheels open from the time, as on a phone */}
+              <button id={tid} className={wheelOpen ? 'ph-time on' : 'ph-time'} aria-expanded={wheelOpen} onClick={() => setWheelOpen((v) => !v)}>
+                <span>{dayLabel(wheelEnd)}</span><span>{clock(wheelEnd)}</span>
+              </button>
+              {wheelOpen && <Wheel value={wheelEnd} min={991} max={NOW} now={NOW} onChange={(v) => { setWheelEnd(v); setError('') }} />}
+            </Flex>
           ) : (
             <Flex align="center" gap="2" wrap="nowrap" className="stop-row">
               <Select.Root size="2" value={endDay} onValueChange={(v) => { setEndDay(v); setError('') }}>
@@ -198,7 +206,7 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel, onDraft }:
               </Flex>
             </AlertDialog.Content>
           </AlertDialog.Root>
-          {applyBtn}
+          {!hideApply && applyBtn}
         </Flex>
       </Flex>
     )

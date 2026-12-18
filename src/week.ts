@@ -16,11 +16,11 @@ export const relative = (d: number) => (d === YESTERDAY ? 'Yesterday' : d === TO
 export type Piece = { log: Log; from: number; to: number; running: boolean }
 
 // The part of each log that falls inside day d, in minutes since that day's midnight.
-export function piecesOn(d: number, fixes: Fixes, now: number): Piece[] {
+export function piecesOn(d: number, fixes: Fixes, now: number, extra: Log[] = []): Piece[] {
   const s = (d - YESTERDAY) * DAY
   const e = s + DAY
   const out: Piece[] = []
-  for (const log of deriveLogs(fixes)) {
+  for (const log of [...deriveLogs(fixes), ...extra]) {
     const end = log.end ?? now
     if (end <= s || log.start >= e) continue
     out.push({ log, from: Math.max(log.start, s) - s, to: Math.min(end, e) - s, running: log.end === null })
@@ -28,8 +28,8 @@ export function piecesOn(d: number, fixes: Fixes, now: number): Piece[] {
   return out
 }
 
-export const dayTotal = (d: number, fixes: Fixes, now: number) =>
-  piecesOn(d, fixes, now).reduce((sum, p) => sum + (p.to - p.from), 0)
+export const dayTotal = (d: number, fixes: Fixes, now: number, extra: Log[] = []) =>
+  piecesOn(d, fixes, now, extra).reduce((sum, p) => sum + (p.to - p.from), 0)
 
 export type Range = 'week' | '3day' | 'day'
 

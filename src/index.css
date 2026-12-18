@@ -334,3 +334,10 @@ button.chip:not(.outline) { background: var(--accent-3); color: var(--accent-12)
 /* Short plans show less, so the lines don't run into each other */
 .block.plan.short .plan-proj, .block.plan.tiny .plan-proj, .block.plan.tiny .plan-title { display: none; }
 .block.plan.short, .block.plan.tiny { padding-top: 1px; padding-bottom: 1px; }
+/* Phone timer bar: open area and its own stop button */
+.ph-bar-open { all: unset; box-sizing: border-box; flex: 1 1 auto; min-width: 0; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
+.ph-bar-open > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-bar-open:focus-visible { outline: 2px solid var(--accent-8); outline-offset: 2px; border-radius: 6px; }
+.stop-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.ph-card.tappable { cursor: pointer; }
+.ph-card.tappable:focus-visible { outline: 2px solid var(--accent-8); outline-offset: 2px; }

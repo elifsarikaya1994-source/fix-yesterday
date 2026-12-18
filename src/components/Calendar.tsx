@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useContext, useEffect, useRef } from 'react'
+import { PhoneLogs } from '../phoneLogs'
 import { Badge, Flex, Text } from '@radix-ui/themes'
-import { CalendarIcon, CheckCircledIcon, DesktopIcon, ExclamationTriangleIcon, MobileIcon } from '@radix-ui/react-icons'
+import { CalendarIcon, CheckCircledIcon, DesktopIcon, ExclamationTriangleIcon, Link2Icon, MobileIcon } from '@radix-ui/react-icons'
 import { clock, colorOf, gapEnd, gapRange, dur, isOpen, logLabel, openCount, projectLabel, projectOf, when } from '../model'
 import type { Fixes, IssueId, Plan, PlanEdit, PlanEdits } from '../model'
 import { DAY, YESTERDAY, dayNum, dayTotal, piecesOn, relative, weekday } from '../week'
@@ -48,6 +49,7 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, pl
   const cols = { gridTemplateColumns: `44px repeat(${days.length}, minmax(0, 1fr))` }
   const pop = { fixes, now, onApply, onUndo }
   const open = openCount(fixes)
+  const { logs: extra, linkedPlan } = useContext(PhoneLogs)
 
   const logBlock = (d: number, p: Piece, lane: number, laneCount: number) => {
     const w = 100 / laneCount
@@ -56,12 +58,13 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, pl
     const device = p.log.source === 'web' ? 'Web' : 'iPhone'
     if (p.running) {
       const fromYesterday = p.from === 0 && d > YESTERDAY
+      const fromPhone = p.log.id === 'fresh' // started on the phone this morning: nothing to fix
       return (
-        <EntryPopover key={`${d}-${p.log.id}`} log={p.log} issue={fixes.timer ? null : 'timer'} {...pop}>
-          <button className={p.log.noProject ? 'block log running no-project' : 'block log running'} style={style} aria-label={`Timer still running, started on ${device}. Review this`}>
+        <EntryPopover key={`${d}-${p.log.id}`} log={p.log} issue={fromPhone || fixes.timer ? null : 'timer'} {...pop}>
+          <button className={p.log.noProject ? 'block log running no-project' : 'block log running'} style={style} aria-label={fromPhone ? `Running, started on ${device} at ${clock(p.from)}${p.log.note ? ', linked to plan' : ''}. Open details` : `Timer still running, started on ${device}. Review this`}>
             <Flex align="center" gap="1">{icon}<Text size="1" weight="medium">{compact ? '' : 'Running'}</Text></Flex>
             {!compact && <Text size="1">{fromYesterday ? `since ${when(990, now)}` : `since ${clock(p.from)} · ${device}`}</Text>}
-            {!fromYesterday && <span className="continues">{compact ? '↓' : 'continues next day ↓'}</span>}
+            {!fromYesterday && !fromPhone && <span className="continues">{compact ? '↓' : 'continues next day ↓'}</span>}
           </button>
         </EntryPopover>
       )
@@ -90,7 +93,7 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, pl
             </Flex>
             <Flex align="center" gap="1" wrap="wrap">
               {relative(d) && <Text size="1" weight="medium">{relative(d)}</Text>}
-              {dayTotal(d, fixes, now) > 0 && <Text size="1" color={d === YESTERDAY && open ? 'amber' : 'gray'}>{dur(dayTotal(d, fixes, now))}</Text>}
+              {dayTotal(d, fixes, now, extra) > 0 && <Text size="1" color={d === YESTERDAY && open ? 'amber' : 'gray'}>{dur(dayTotal(d, fixes, now, extra))}</Text>}
               {d === YESTERDAY && open > 0 && (
                 <Badge size="1" color="amber" variant="soft"><ExclamationTriangleIcon aria-hidden /> {open}</Badge>
               )}
@@ -104,7 +107,7 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, pl
           {HOURS.slice(1, -1).map((h) => <span key={h} style={{ top: y(h) }}>{clock(h)}</span>)}
         </div>
         {days.map((d) => {
-          const pieces = piecesOn(d, fixes, now)
+          const pieces = piecesOn(d, fixes, now, extra)
           const laneOf = lanes(pieces)
           // Only pieces that actually overlap share the width.
           const countOf = pieces.map((p) => 1 + Math.max(laneOf[pieces.indexOf(p)], ...pieces.map((q, j) => (q !== p && q.from < p.to && p.from < q.to ? laneOf[j] : 0))))
@@ -117,10 +120,10 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo, plans, pl
                   return (
                   <EntryPopover key={p.id} plan={p} planEdit={planEdits[p.id]} onPlanEdit={onPlanEdit} {...pop}>
                   <button className={`block plan${p.logged ? ' logged' : ''}${y(p.end - p.start) < 30 ? ' tiny' : y(p.end - p.start) < 48 ? ' short' : ''}`} style={{ top: y(p.start % DAY), height: y(p.end - p.start), ['--pc' as string]: colorOf(p.label) }}
-                    aria-label={`Planned ${clock(p.start)}–${clock(p.end)}: ${p.title}, ${proj ? projectLabel(proj) : 'no project'}${p.logged ? ', logged' : ''}. Open details`}>
+                    aria-label={`Planned ${clock(p.start)}–${clock(p.end)}: ${p.title}, ${proj ? projectLabel(proj) : 'no project'}${p.logged ? ', logged' : ''}${linkedPlan === p.id ? ', linked to the running timer' : ''}. Open details`}>
                     <span className="plan-title">{p.title}</span>
                     <span className="plan-proj">{proj ? projectLabel(proj) : 'No project'}</span>
-                    <span className="plan-meta">{p.logged ? <CheckCircledIcon aria-hidden /> : <CalendarIcon aria-hidden />}{dur(p.end - p.start)}{p.tags && p.tags.length > 0 && <span className="plan-tag" aria-hidden>#</span>}</span>
+                    <span className="plan-meta">{p.logged ? <CheckCircledIcon aria-hidden /> : <CalendarIcon aria-hidden />}{dur(p.end - p.start)}{linkedPlan === p.id && <Link2Icon aria-label="Linked to the running timer" />}{p.tags && p.tags.length > 0 && <span className="plan-tag" aria-hidden>#</span>}</span>
                   </button>
                   </EntryPopover>
                   )

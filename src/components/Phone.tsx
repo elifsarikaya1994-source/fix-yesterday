@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import { Badge, Box, Button, Callout, Flex, IconButton, SegmentedControl, Text } from '@radix-ui/themes'
 import {
   BarChartIcon,
@@ -23,7 +24,7 @@ import { TagsField } from './EntryFields'
 import { IssueFix } from './IssueFix'
 import { Wheel } from './Wheel'
 import { CLIENT, PLANS, dayLabel, fixFor, logLabel, PROJECTS, projectLabel, allFixed, clock, deriveLogs, dur, duration, isOpen, openCount, when } from '../model'
-import type { Fixes, IssueId } from '../model'
+import type { Done, Fixes, Fresh, IssueId } from '../model'
 import { Summary } from './Summary'
 
 type Props = {
@@ -35,11 +36,13 @@ type Props = {
   onRemind: (v: boolean) => void
   onApply: (id: IssueId, fix: Fixes[IssueId]) => void
   onUndo: (id: IssueId) => void
+  // Kept by the app, so the web sees them and they survive switching devices
+  fresh: Fresh | null
+  setFresh: Dispatch<SetStateAction<Fresh | null>>
+  today: Done[]
+  setToday: Dispatch<SetStateAction<Done[]>>
 }
 
-// A timer started on the phone this morning
-type Fresh = { start: number; project: string | null; task?: string; linked: string | null; created: boolean; dismissed: boolean }
-type Done = { start: number; end: number; project: string | null; linked: string | null }
 
 const TABS = [
   { label: 'Timer', icon: ClockIcon },
@@ -69,14 +72,15 @@ const ProjectLine = ({ label }: { label: string | null }) => {
   )
 }
 
-export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, onUndo }: Props) {
+export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, onUndo, fresh, setFresh, today, setToday }: Props) {
   const logs = deriveLogs(fixes)
   const overnight = logs.find((l) => l.end === null)
   const done = allFixed(fixes)
   const [sheet, setSheet] = useState<'overnight' | 'fresh' | null>(null)
-  const [fresh, setFresh] = useState<Fresh | null>(null)
-  const [today, setToday] = useState<Done[]>([])
-  const [confirmStop, setConfirmStop] = useState(false)
+  // What the Stop button at the bottom of the sheet will do: the time chosen on the wheels
+  const [stopDraft, setStopDraft] = useState<Fixes['timer']>(null)
+  // A yesterday card opened in its own sheet
+  const [logSheet, setLogSheet] = useState<string | null>(null)
   const [picker, setPicker] = useState(false)
   const [editStart, setEditStart] = useState(false)
   const [billable, setBillable] = useState(true)
@@ -103,19 +107,23 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
   }
   const fixOvernight = (fix: Fixes['timer']) => {
     onApply('timer', fix)
-    setConfirmStop(false)
     setSheet(null)
   }
 
   const running = sheet === 'fresh' ? fresh : sheet === 'overnight' ? overnight : null
   const runStart = sheet === 'fresh' ? fresh?.start ?? now : overnight?.start ?? now
   const hasProject = sheet === 'overnight' ? !overnight?.noProject : !!fresh?.project
+  const stopAt = (f: NonNullable<Fixes['timer']>) => when(f.kind === 'custom' ? f.end : PLAN_END_YESTERDAY, now)
   const assign = () => onApply('project', { kind: 'plan' })
   const pickForTimer = (label: string, task?: string) => onApply('project', fixFor(label, task))
   // The latest stop on any log: today's, or yesterday's last one
   // Only today's stops: yesterday's last stop would bring back the overnight run
   const ends = today.map((t) => t.end)
   const lastStop = ends.length ? Math.max(...ends) : null
+  const openLog = logSheet ? logs.find((l) => l.id === logSheet && l.end !== null) : undefined
+  const logIssue: IssueId | null = !openLog ? null
+    : isOpen('overlap', fixes) && (openLog.id === 'a' || openLog.id === 'b') ? 'overlap'
+    : openLog.id === 't' && isOpen('project', fixes) ? 'project' : null
   const currentTask = sheet === 'overnight' ? overnight?.task : fresh?.task
   const currentLabel = sheet === 'overnight' ? (overnight ? logLabel(overnight) : null) : fresh?.project ?? null
 
@@ -193,7 +201,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
           {yesterday.map((l) => {
             const overlapping = !fixes.overlap && (l.id === 'a' || l.id === 'b')
             return (
-              <div key={l.id} className={overlapping || (l.id === 't' && isOpen('project', fixes)) ? 'ph-card issue' : 'ph-card'}>
+              <div key={l.id} className={overlapping || (l.id === 't' && isOpen('project', fixes)) ? 'ph-card issue tappable' : 'ph-card tappable'} role="button" tabIndex={0} aria-label={`Open time log ${clock(l.start)}–${clock(l.end!)}`} onClick={() => setLogSheet(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setLogSheet(l.id)}>
                 <Box>
                   <Text as="div" size="2" color="gray">+ Add description</Text>
                   <ProjectLine label={logLabel(l)} />
@@ -204,7 +212,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
                     {overlapping && <Badge size="1" color="amber"><ExclamationTriangleIcon aria-hidden /> Overlaps</Badge>}
                   </Flex>
                   {l.id === 't' && isOpen('project', fixes) && (
-                    <Button size="1" color="amber" mt="2" onClick={assign}>Assign to {CLIENT} (from plan)</Button>
+                    <Button size="1" color="amber" mt="2" onClick={(e) => { e.stopPropagation(); assign() }}>Assign to {CLIENT} (from plan)</Button>
                   )}
                 </Box>
                 <Flex direction="column" align="end" justify="between"><Text size="2" weight="medium">{dur(duration(l, now))}</Text><PlayIcon aria-label="Continue" /></Flex>
@@ -221,16 +229,18 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
 
         {/* Bottom timer bar, as in the phone app */}
         {overnight || fresh ? (
-          <button className="ph-bar" onClick={() => setSheet(fresh ? 'fresh' : 'overnight')} aria-label="Open the running timer">
+          <div className="ph-bar">
             <span className="ph-handle" aria-hidden />
             <Flex align="center" justify="between" gap="3">
-              <Box className="ph-bar-text">
-                <Flex align="baseline" gap="2"><Text size="5" weight="bold" className="mono">{short(now - (fresh ? fresh.start : overnight!.start))}</Text><Text size="2" color="gray">+ Add description</Text></Flex>
+              <button className="ph-bar-open" onClick={() => setSheet(fresh ? 'fresh' : 'overnight')} aria-label="Open the running timer">
+                <Text as="div" size="5" weight="bold" className="mono">{short(now - (fresh ? fresh.start : overnight!.start))}</Text>
+                <Text as="div" size="2" color="gray">+ Add description</Text>
                 <ProjectLine label={fresh ? fresh.project : logLabel(overnight!)} />
-              </Box>
-              <span className="stop-btn small" aria-hidden><span /></span>
+              </button>
+              {/* A fresh timer stops now; the overnight one needs a stop time first, so it opens the sheet */}
+              <button className="stop-btn small" aria-label="Stop timer" onClick={() => (fresh ? stopFresh() : setSheet('overnight'))}><span /></button>
             </Flex>
-          </button>
+          </div>
         ) : (
           <div className="ph-bar">
             <span className="ph-handle" aria-hidden />
@@ -256,9 +266,9 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
             <div className="ph-sheet" role="dialog" aria-label="Edit time log">
               <span className="ph-handle" aria-hidden />
               <Flex align="center" justify="between">
-                <IconButton size="3" radius="full" variant="soft" color="gray" aria-label="Close" onClick={() => { setSheet(null); setConfirmStop(false); setPicker(false) }}><Cross2Icon /></IconButton>
+                <IconButton size="3" radius="full" variant="soft" color="gray" aria-label="Close" onClick={() => { setSheet(null); setPicker(false) }}><Cross2Icon /></IconButton>
                 <Text size="2" weight="bold" className="caps">Edit time log</Text>
-                {sheet === 'fresh' ? <IconButton size="3" radius="full" aria-label="Save" onClick={() => { setSheet(null); setConfirmStop(false); setPicker(false) }}><CheckIcon /></IconButton> : <span className="ph-head-gap" aria-hidden />}
+                {sheet === 'fresh' ? <IconButton size="3" radius="full" aria-label="Save" onClick={() => { setSheet(null); setPicker(false) }}><CheckIcon /></IconButton> : <span className="ph-head-gap" aria-hidden />}
               </Flex>
 
               <Text as="div" size="7" weight="bold" mt="2" className="mono">{short(now - runStart, true)}</Text>
@@ -288,7 +298,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
                   {fresh.linked ? (
                     <Flex align="center" justify="between" gap="2">
                       <Flex align="center" gap="2"><Link2Icon aria-hidden /><Text size="2">Linked to plan {fresh.linked}</Text></Flex>
-                      <Button size="1" variant="ghost" onClick={() => setFresh({ ...fresh, linked: null })}>Unlink</Button>
+                      <Button size="1" variant="ghost" onClick={() => setFresh({ ...fresh, linked: null, linkedId: null })}>Unlink</Button>
                     </Flex>
                   ) : fresh.created ? (
                     <Flex align="center" justify="between" gap="2">
@@ -300,7 +310,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
                       <span className="info-line"><CalendarIcon aria-hidden /><Text size="2">Plan · {clock(upcoming.start)}–{clock(upcoming.end)} · {upcoming.label}</Text></span>
                       <Text size="2" weight="medium">Link this timer to it?</Text>
                       <Flex gap="2">
-                        <Button size="2" onClick={() => setFresh({ ...fresh, linked: `${clock(upcoming.start)}–${clock(upcoming.end)}`, project: upcoming.label })}><Link2Icon aria-hidden /> Link to plan</Button>
+                        <Button size="2" onClick={() => setFresh({ ...fresh, linked: `${clock(upcoming.start)}–${clock(upcoming.end)}`, project: upcoming.label, linkedId: upcoming.id })}><Link2Icon aria-hidden /> Link to plan</Button>
                         <Button size="2" variant="soft" color="gray" onClick={() => setFresh({ ...fresh, dismissed: true })}>Not this one</Button>
                       </Flex>
                     </Flex>
@@ -319,7 +329,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
                   <span className="info-line"><CalendarIcon aria-hidden /><Text size="2" weight="medium">Plan · {clock(PLANS[1].start)}–{clock(PLANS[1].end)} · {PLANS[1].label}</Text></span>
                   <span className="info-line"><MobileIcon aria-hidden /><Text size="2">Started on iPhone · {when(990, now)}{overnight?.noProject ? ' · No project' : ''}</Text></span>
                   <span className="info-line"><ExclamationTriangleIcon aria-hidden /><Text size="2">Plan ended {when(PLAN_END_YESTERDAY, now)}, timer still running</Text></span>
-                  <IssueFix id="timer" fixes={fixes} noTags wheel onApply={(id, fix) => { onApply(id, fix); setSheet(null) }} onUndo={onUndo} />
+                  <IssueFix id="timer" fixes={fixes} noTags wheel hideApply onDraft={(d) => setStopDraft(d && d !== 'skip' ? (d as Fixes['timer']) : null)} onApply={(id, fix) => { onApply(id, fix); setSheet(null) }} onUndo={onUndo} />
                 </div>
               )}
 
@@ -349,18 +359,43 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
                 <span className="ring-time mono">{short(now - runStart, true)}</span>
               </div>
 
-              {confirmStop && sheet === 'overnight' ? (
-                <Flex direction="column" gap="2" className="ph-confirm">
-                  <Text size="2">Stopping now logs {short(now - runStart)}. Your plan ended {when(PLAN_END_YESTERDAY, now)}.</Text>
-                  <Flex gap="2" justify="center">
-                    <Button size="2" color="amber" onClick={() => fixOvernight({ kind: 'plan' })}>Stop at {when(PLAN_END_YESTERDAY, now)}</Button>
-                    <Button size="2" variant="soft" color="gray" onClick={() => fixOvernight({ kind: 'custom', end: now })}>Stop now</Button>
-                  </Flex>
+              {sheet === 'overnight' ? (
+                <Flex direction="column" align="center" gap="2">
+                  <button className="stop-btn" aria-label={stopDraft ? `Stop timer at ${stopAt(stopDraft)}` : 'Stop timer'} disabled={!stopDraft} onClick={() => stopDraft && fixOvernight(stopDraft)}><span /></button>
+                  <Text size="2" weight="medium">{stopDraft ? `Stop at ${stopAt(stopDraft)}` : 'Pick a valid stop time'}</Text>
                 </Flex>
-              ) : sheet === 'fresh' && (
-                <Flex justify="center">
-                  <button className="stop-btn" aria-label="Stop timer" onClick={() => (sheet === 'fresh' ? stopFresh() : setConfirmStop(true))}><span /></button>
+              ) : (
+                <Flex direction="column" align="center" gap="2">
+                  <button className="stop-btn" aria-label="Stop timer" onClick={stopFresh}><span /></button>
+                  <Text size="2" weight="medium">Stop now</Text>
                 </Flex>
+              )}
+            </div>
+          </div>
+        )}
+        {/* A yesterday log in its own sheet: what it is, and its fix if it has one */}
+        {openLog && (
+          <div className="ph-sheet-wrap" onClick={(e) => e.target === e.currentTarget && setLogSheet(null)}>
+            <div className="ph-sheet" role="dialog" aria-label="Time log">
+              <span className="ph-handle" aria-hidden />
+              <Flex align="center" justify="between">
+                <IconButton size="3" radius="full" variant="soft" color="gray" aria-label="Close" onClick={() => setLogSheet(null)}><Cross2Icon /></IconButton>
+                <Text size="2" weight="bold" className="caps">Time log</Text>
+                <span className="ph-head-gap" aria-hidden />
+              </Flex>
+              <Text as="div" size="7" weight="bold" mt="2" className="mono">{dur(duration(openLog, now))}</Text>
+              <Text as="div" size="3" color="gray">{openLog.desc ?? 'No description'}</Text>
+              <Flex direction="column" gap="1" mt="3">
+                <ProjectLine label={logLabel(openLog)} />
+                <span className="info-line">{openLog.source === 'web' ? <DesktopIcon aria-hidden /> : <MobileIcon aria-hidden />}<Text size="2">{dayLabel(openLog.start, now)} · {clock(openLog.start)}–{clock(openLog.end!)} · {openLog.source === 'web' ? 'Web' : 'iPhone'}</Text></span>
+              </Flex>
+              {logIssue ? (
+                <div className="ph-plan warn">
+                  <span className="info-line"><ExclamationTriangleIcon aria-hidden /><Text size="2" weight="medium">{logIssue === 'overlap' ? 'Overlaps the other log 13:50–14:10' : 'No project yet'}</Text></span>
+                  <IssueFix id={logIssue} fixes={fixes} noTags onApply={(id, fix) => { onApply(id, fix); setLogSheet(null) }} onUndo={onUndo} />
+                </div>
+              ) : (
+                <Text as="p" size="1" color="gray" mt="3">Nothing to fix here.</Text>
               )}
             </div>
           </div>

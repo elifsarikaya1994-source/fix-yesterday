@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Flex, SegmentedControl, Text } from '@radix-ui/themes'
 import { DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
-import { EMPTY, ISSUE_ORDER, NOW, derivePlans, describeFix } from './model'
-import type { Fixes, IssueId, PlanEdit, PlanEdits } from './model'
+import { EMPTY, ISSUE_ORDER, NOW, derivePlans, describeFix, phoneLog } from './model'
+import type { Done, Fixes, Fresh, IssueId, PlanEdit, PlanEdits } from './model'
+import { PhoneLogs } from './phoneLogs'
 import { WebApp } from './components/WebApp'
 import { Phone } from './components/Phone'
 import { Start } from './components/Start'
@@ -32,6 +33,9 @@ export default function App() {
   const [remind, setRemind] = useState(false)
   const [tags, setTags] = useState<string[]>([])
   const [planEdits, setPlanEdits] = useState<PlanEdits>({})
+  // Timers on the phone this morning: kept here so the web shows them as well
+  const [fresh, setFresh] = useState<Fresh | null>(null)
+  const [today, setToday] = useState<Done[]>([])
   const editPlan = (id: string, e: PlanEdit) => setPlanEdits((m) => ({ ...m, [id]: { ...m[id], ...e } }))
   const toggleTag = (t: string) => setTags((ts) => (ts.includes(t) ? ts.filter((x) => x !== t) : [...ts, t]))
   const [seconds, setSeconds] = useState(0)
@@ -67,6 +71,13 @@ export default function App() {
   }, [fixes])
 
   const now = NOW + seconds / 60
+  const phoneLogs = {
+    logs: [
+      ...today.map((t, i) => phoneLog(`ph${i}`, t.start, t.end, t.project, undefined, t.linked)),
+      ...(fresh ? [phoneLog('fresh', fresh.start, null, fresh.project, fresh.task, fresh.linked)] : []),
+    ],
+    linkedPlan: fresh?.linkedId ?? null,
+  }
 
   const apply = (id: IssueId, fix: Fixes[IssueId]) => setFixes((f) => ({ ...f, [id]: fix }))
   const undo = (id: IssueId) => setFixes((f) => ({ ...f, [id]: null }))
@@ -80,6 +91,8 @@ export default function App() {
     setRemind(false)
     setTags([])
     setPlanEdits({})
+    setFresh(null)
+    setToday([])
     setNotice('')
     setSynced(false)
     setDevice(null)
@@ -87,6 +100,7 @@ export default function App() {
 
   return (
     <TagsContext.Provider value={{ tags, toggle: toggleTag }}>
+    <PhoneLogs.Provider value={phoneLogs}>
     <div className="shell">
       <header className="topbar">
         <Flex align="center" gap="3" className="topbar-left">
@@ -138,6 +152,10 @@ export default function App() {
             notice={notice}
             remind={remind}
             onRemind={setRemind}
+            fresh={fresh}
+            setFresh={setFresh}
+            today={today}
+            setToday={setToday}
             onUndo={(id) => {
               const next = { ...fixes, [id]: null }
               phoneRef.current = next
@@ -155,6 +173,7 @@ export default function App() {
         </main>
       )}
     </div>
+    </PhoneLogs.Provider>
     </TagsContext.Provider>
   )
 }

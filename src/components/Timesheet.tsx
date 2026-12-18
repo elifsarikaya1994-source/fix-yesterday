@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { PhoneLogs } from '../phoneLogs'
 import { Flex, Table, Text } from '@radix-ui/themes'
 import { ExclamationTriangleIcon } from '@radix-ui/react-icons'
 import { MAIN, PROJECTS, dur, openCount, projectLabel } from '../model'
@@ -9,11 +11,12 @@ type Props = { fixes: Fixes; now: number; days: number[] }
 const keyOf = (l: Log) => (l.noProject ? 'none' : l.otherProject ?? MAIN)
 
 export function Timesheet({ fixes, now, days }: Props) {
+  const extra = useContext(PhoneLogs).logs
   const open = openCount(fixes)
   // One row per project; time without a project gets its own row
   const part = (d: number, key: string) =>
-    piecesOn(d, fixes, now).filter((p) => keyOf(p.log) === key).reduce((s, p) => s + p.to - p.from, 0)
-  const keys = [MAIN, ...new Set(days.flatMap((d) => piecesOn(d, fixes, now).map((p) => keyOf(p.log))))].filter((k, i, a) => a.indexOf(k) === i)
+    piecesOn(d, fixes, now, extra).filter((p) => keyOf(p.log) === key).reduce((s, p) => s + p.to - p.from, 0)
+  const keys = [MAIN, ...new Set(days.flatMap((d) => piecesOn(d, fixes, now, extra).map((p) => keyOf(p.log))))].filter((k, i, a) => a.indexOf(k) === i)
   keys.sort((a, b) => (a === 'none' ? 1 : b === 'none' ? -1 : 0))
 
   const cell = (d: number, t: number) =>

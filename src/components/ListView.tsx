@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { PhoneLogs } from '../phoneLogs'
 import { Badge, Flex, Heading, Text } from '@radix-ui/themes'
 import { DesktopIcon, ExclamationTriangleIcon, MobileIcon } from '@radix-ui/react-icons'
 import { CLIENT, PROJECT, clock, colorOf, dur, gapEnd, gapRange, isOpen, logLabel } from '../model'
@@ -15,16 +17,17 @@ type Props = {
 
 export function ListView({ fixes, now, days, onApply, onUndo }: Props) {
   const pop = { fixes, now, onApply, onUndo }
-  const withData = [...days].reverse().filter((d) => piecesOn(d, fixes, now).length > 0)
+  const extra = useContext(PhoneLogs).logs
+  const withData = [...days].reverse().filter((d) => piecesOn(d, fixes, now, extra).length > 0)
   if (withData.length === 0) return <Text as="p" size="2" color="gray" className="empty">Nothing tracked in these days.</Text>
 
   return (
     <Flex direction="column" gap="5" className="list">
       {withData.map((d) => {
-        const pieces = piecesOn(d, fixes, now).sort((a, b) => b.from - a.from)
+        const pieces = piecesOn(d, fixes, now, extra).sort((a, b) => b.from - a.from)
         const rows = pieces.map((p) => {
           const overlapping = d === YESTERDAY && !fixes.overlap && (p.log.id === 'a' || p.log.id === 'b')
-          const issue: IssueId | null = p.running ? 'timer' : overlapping ? 'overlap' : p.log.id === 't' && isOpen('project', fixes) ? 'project' : null
+          const issue: IssueId | null = p.running && p.log.id !== 'fresh' ? 'timer' : overlapping ? 'overlap' : p.log.id === 't' && isOpen('project', fixes) ? 'project' : null
           const row = (
             <div className={issue ? 'list-row issue' : 'list-row'}>
               <span className="swatch" style={{ background: colorOf(logLabel(p.log)) }} aria-hidden />
@@ -68,7 +71,7 @@ export function ListView({ fixes, now, days, onApply, onUndo }: Props) {
           <section key={d}>
             <Flex justify="between" align="baseline" mb="2">
               <Heading size="3">{relative(d) ? `${relative(d)} · ` : ''}{longDate(d)}</Heading>
-              <Text size="2" weight="medium">{dur(dayTotal(d, fixes, now))}</Text>
+              <Text size="2" weight="medium">{dur(dayTotal(d, fixes, now, extra))}</Text>
             </Flex>
             <div className="list-card">{rows}</div>
           </section>

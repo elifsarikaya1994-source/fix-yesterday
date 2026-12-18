@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { PhoneLogs } from '../phoneLogs'
 import { Button, Flex, Heading, IconButton, Popover, Select, Separator, Text, Tooltip } from '@radix-ui/themes'
 import {
+  Link2Icon,
   CalendarIcon,
   CheckCircledIcon,
   Cross2Icon,
@@ -60,6 +62,8 @@ export function WebApp(p: Props) {
   const days = daysFor(range, anchor)
   const open = openCount(p.fixes)
 const tlog = deriveLogs(p.fixes).find((l) => l.id === 't')
+// A timer started on the phone this morning shows here too
+const phoneTimer = useContext(PhoneLogs).logs.find((l) => l.id === 'fresh')
 const [lastFix, setLastFix] = useState<IssueId[]>([])
 const [reviewOpen, setReviewOpen] = useState(false)
 const [closed, setClosed] = useState(false)
@@ -120,6 +124,14 @@ const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
   </Popover.Content>
 </Popover.Root>
               <Flex align="baseline" gap="2" className="timer-clock"><Text size="2" color="gray">Running for</Text><Text size="4" weight="bold" className="mono">{stopwatch(p.now - 990)}</Text></Flex>
+            </Flex>
+          ) : phoneTimer ? (
+            <Flex align="center" gap="3" wrap="wrap" className="timerbar-inner running">
+              <span className="dot" aria-hidden />
+              <Text size="2" weight="medium">{logLabel(phoneTimer) ?? "No project"}</Text>
+              <Flex align="center" gap="1"><MobileIcon aria-hidden /> <Text size="2" color="gray">Started on iPhone · {when(phoneTimer.start, p.now)}</Text></Flex>
+              {phoneTimer.note && <Flex align="center" gap="1"><Link2Icon aria-hidden /> <Text size="2" color="gray">Linked to plan</Text></Flex>}
+              <Flex align="baseline" gap="2" className="timer-clock"><Text size="2" color="gray">Running for</Text><Text size="4" weight="bold" className="mono">{stopwatch(p.now - phoneTimer.start)}</Text></Flex>
             </Flex>
           ) : (
             <Flex align="center" gap="2" className="timerbar-inner">
