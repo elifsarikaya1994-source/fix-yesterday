@@ -21,7 +21,8 @@ import { ProjectPicker } from './ProjectPicker'
 import { ProjectChip } from './ProjectChip'
 import { TagsField } from './EntryFields'
 import { IssueFix } from './IssueFix'
-import { CLIENT, PLANS, fixFor, logLabel, PROJECTS, projectLabel, allFixed, clock, deriveLogs, dur, duration, isOpen, openCount, when } from '../model'
+import { Wheel } from './Wheel'
+import { CLIENT, PLANS, dayLabel, fixFor, logLabel, PROJECTS, projectLabel, allFixed, clock, deriveLogs, dur, duration, isOpen, openCount, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { Summary } from './Summary'
 
@@ -77,6 +78,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
   const [today, setToday] = useState<Done[]>([])
   const [confirmStop, setConfirmStop] = useState(false)
   const [picker, setPicker] = useState(false)
+  const [editStart, setEditStart] = useState(false)
   const [billable, setBillable] = useState(true)
   // Warnings the person closed; they come back if something changes
   const [closed, setClosed] = useState<string[]>([])
@@ -110,6 +112,9 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
   const hasProject = sheet === 'overnight' ? !overnight?.noProject : !!fresh?.project
   const assign = () => onApply('project', { kind: 'plan' })
   const pickForTimer = (label: string, task?: string) => onApply('project', fixFor(label, task))
+  // The latest stop on any log: today's, or yesterday's last one
+  const ends = [...today.map((t) => t.end), ...logs.filter((l) => l.end !== null).map((l) => l.end as number)]
+  const lastStop = ends.length ? Math.max(...ends) : null
   const currentTask = sheet === 'overnight' ? overnight?.task : fresh?.task
   const currentLabel = sheet === 'overnight' ? (overnight ? logLabel(overnight) : null) : fresh?.project ?? null
 
@@ -313,7 +318,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
                   <span className="info-line"><CalendarIcon aria-hidden /><Text size="2" weight="medium">Plan · {clock(PLANS[1].start)}–{clock(PLANS[1].end)} · {PLANS[1].label}</Text></span>
                   <span className="info-line"><MobileIcon aria-hidden /><Text size="2">Started on iPhone · {when(990, now)}{overnight?.noProject ? ' · No project' : ''}</Text></span>
                   <span className="info-line"><ExclamationTriangleIcon aria-hidden /><Text size="2">Plan ended {when(PLAN_END_YESTERDAY, now)}, timer still running</Text></span>
-                  <IssueFix id="timer" fixes={fixes} noTags onApply={(id, fix) => { onApply(id, fix); setSheet(null) }} onUndo={onUndo} />
+                  <IssueFix id="timer" fixes={fixes} noTags wheel onApply={(id, fix) => { onApply(id, fix); setSheet(null) }} onUndo={onUndo} />
                   {overnight?.noProject && (
                     <Button size="2" color="amber" variant="soft" onClick={assign}>Assign to {CLIENT} (from plan)</Button>
                   )}
@@ -321,9 +326,25 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
               )}
 
               <Flex align="center" gap="2" mt="3"><ClockIcon aria-hidden /><Text size="2" weight="medium">Edit start time</Text></Flex>
-              <Flex align="center" gap="2" mt="1" className="ph-times">
-                <span className="chip outline">{when(runStart, now)}</span><Text>→</Text><Text size="2">now</Text>
-              </Flex>
+              <div className="ph-timepanel">
+                <Flex align="center" gap="3">
+                  {sheet === 'fresh' ? (
+                    <button className={editStart ? 'ph-time on' : 'ph-time'} aria-expanded={editStart} onClick={() => setEditStart((v) => !v)}>
+                      <span>{dayLabel(runStart, now)}</span><span>{clock(runStart)}</span>
+                    </button>
+                  ) : (
+                    <span className="ph-time static"><span>{dayLabel(runStart, now)}</span><span>{clock(runStart)}</span></span>
+                  )}
+                  <Text>→</Text><Text size="3">now</Text>
+                </Flex>
+                {sheet === 'fresh' && fresh && lastStop !== null && (
+                  <button className="link-caps" onClick={() => setFresh({ ...fresh, start: lastStop })}>Set to last stop time</button>
+                )}
+                {sheet === 'fresh' && fresh && editStart && (
+                  <Wheel value={fresh.start} min={Math.floor(now / 1440) * 1440 - 6 * 1440} max={now} now={now} onChange={(v) => setFresh({ ...fresh, start: v })} />
+                )}
+                {sheet === 'overnight' && <Text as="p" size="1" color="gray" mt="2">To change when it stopped, use "Stop at another time" above.</Text>}
+              </div>
 
               <div className="ph-ring" aria-hidden>
                 <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" className="ring-bg" /><circle cx="50" cy="50" r="44" className="ring-fg" style={{ strokeDashoffset: 276 * (1 - (((now - runStart) % 60) / 60)) }} /></svg>

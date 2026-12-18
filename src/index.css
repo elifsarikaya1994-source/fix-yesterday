@@ -272,3 +272,23 @@ button.chip:not(.outline) { background: var(--accent-3); color: var(--accent-12)
 /* Tags and billable, same chip family as the project */
 .tchip { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; border-radius: var(--radius-3); font-size: 13px; color: var(--crimson-11); background: var(--crimson-3); }
 .chip.billable { background: var(--grass-3); color: var(--grass-11); }
+
+/* Wheel picker, as in the phone app */
+.ph-timepanel { margin-top: 6px; padding: 10px; border-radius: var(--radius-4); background: var(--gray-3); }
+.ph-time { all: unset; box-sizing: border-box; display: inline-flex; gap: 14px; justify-content: space-between; min-width: 150px; padding: 8px 12px; border-radius: var(--radius-3); background: var(--color-panel-solid); border: 1.5px solid var(--gray-6); font-size: 15px; cursor: pointer; }
+.ph-time.on { border-color: var(--accent-9); }
+.ph-time.static { cursor: default; border-color: transparent; }
+.link-caps { all: unset; cursor: pointer; display: block; margin-top: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-11); }
+.wheel { margin-top: 10px; }
+.wheel-cols { position: relative; display: flex; justify-content: center; gap: 4px; height: 170px; -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.wheel-band { position: absolute; left: 0; right: 0; top: 68px; height: 34px; border-radius: var(--radius-3); background: var(--gray-5); pointer-events: none; }
+.wheel-col { position: relative; height: 170px; overflow-y: auto; scroll-snap-type: y mandatory; padding: 68px 0; box-sizing: border-box; scrollbar-width: none; width: 56px; outline: none; }
+.wheel-col.wide { width: 120px; }
+.wheel-col::-webkit-scrollbar { display: none; }
+.wheel-item { height: 34px; line-height: 34px; text-align: center; scroll-snap-align: start; font-size: 17px; color: var(--gray-10); cursor: pointer; white-space: nowrap; }
+.wheel-col.wide .wheel-item { text-align: right; padding-right: 8px; }
+.wheel-item.on { color: var(--gray-12); font-weight: 600; }
+.wheel-col:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-8); border-radius: var(--radius-3); }
+.wheel-nudge { flex: 1; }
+.wheel-nudge { white-space: nowrap; padding: 0 4px; }
+.wheel-col { scroll-padding-top: 68px; }

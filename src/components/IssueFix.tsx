@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Badge, Button, Flex, RadioGroup, Select, Text, TextField } from '@radix-ui/themes'
 import { CalendarIcon, CheckCircledIcon, DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
 import { ProjectPicker } from './ProjectPicker'
+import { Wheel } from './Wheel'
 import { CLIENT, NOW, PLANS, dayOption, fixFor, describeFix, parseClock, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 
@@ -12,6 +13,7 @@ type Props = {
   onApply: (id: IssueId, fix: Fixes[IssueId]) => void
   onUndo: (id: IssueId) => void
   noTags?: boolean // when the plan is already named above, as on the phone
+  wheel?: boolean // phone: pick the stop time on wheels
 }
 
 export const ISSUE_COPY: Record<IssueId, { title: string; doneTitle: string; body: (now: number) => ReactNode }> = {
@@ -52,10 +54,11 @@ body: () => (
   },
 }
 
-export function IssueFix({ id, fixes, onApply, onUndo, noTags }: Props) {
+export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel }: Props) {
   const current = fixes[id]
   const [choice, setChoice] = useState<string>(id === 'timer' ? 'plan' : id === 'overlap' ? 'merge' : 'plan')
   const [endTime, setEndTime] = useState('17:00')
+  const [wheelEnd, setWheelEnd] = useState(17 * 60)
   // Days the timer ran on, from the day it started up to today
   const timerDays = Array.from({ length: Math.floor(NOW / 1440) - Math.floor(990 / 1440) + 1 }, (_, i) => Math.floor(990 / 1440) + i)
   const [endDay, setEndDay] = useState(String(timerDays[0]))
@@ -83,7 +86,7 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags }: Props) {
       if (choice === 'plan') return onApply('timer', { kind: 'plan' })
       if (choice === 'delete') return onApply('timer', { kind: 'delete' })
       const t = parseClock(endTime)
-      const end = t === null ? null : Number(endDay) * 1440 + t
+      const end = wheel ? wheelEnd : t === null ? null : Number(endDay) * 1440 + t
       if (end === null || end <= 990 || end > NOW) return setError(`Pick a time between ${when(990)} and now.`)
       return onApply('timer', { kind: 'custom', end })
     }
@@ -139,7 +142,10 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags }: Props) {
         ))}
       </RadioGroup.Root>
 
-      {id === 'timer' && choice === 'custom' && (
+      {id === 'timer' && choice === 'custom' && wheel && (
+        <Wheel value={wheelEnd} min={991} max={NOW} now={NOW} onChange={(v) => { setWheelEnd(v); setError('') }} />
+      )}
+      {id === 'timer' && choice === 'custom' && !wheel && (
         <Flex align="center" gap="2" wrap="wrap">
           <Text as="label" size="2" htmlFor="timer-end">Stopped</Text>
 <Select.Root size="2" value={endDay} onValueChange={(v) => { setEndDay(v); setError('') }}>
