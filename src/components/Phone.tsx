@@ -20,6 +20,7 @@ import {
 import { ProjectPicker } from './ProjectPicker'
 import { ProjectChip } from './ProjectChip'
 import { TagsField } from './EntryFields'
+import { IssueFix } from './IssueFix'
 import { CLIENT, PLANS, fixFor, logLabel, PROJECTS, projectLabel, allFixed, clock, deriveLogs, dur, duration, isOpen, openCount, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { Summary } from './Summary'
@@ -197,10 +198,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
                     {overlapping && <Badge size="1" color="amber"><ExclamationTriangleIcon aria-hidden /> Overlaps</Badge>}
                   </Flex>
                   {l.id === 't' && isOpen('project', fixes) && (
-                    <Flex align="center" gap="2" mt="2" className="option-row">
-                      <Button size="1" color="amber" onClick={assign}>Assign to {CLIENT}</Button>
-                      <Badge size="1" variant="soft" className="option-tag" title={`From plan "${PLANS[1].label}"`}>From plan "{PLANS[1].label}"</Badge>
-                    </Flex>
+                    <Button size="1" color="amber" mt="2" onClick={assign}>Assign to {CLIENT} (from plan)</Button>
                   )}
                 </Box>
                 <Flex direction="column" align="end" justify="between"><Text size="2" weight="medium">{dur(duration(l, now))}</Text><PlayIcon aria-label="Continue" /></Flex>
@@ -312,17 +310,12 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, 
               {/* The overnight timer: its plan ended long ago */}
               {sheet === 'overnight' && (
                 <div className="ph-plan warn">
+                  <span className="info-line"><CalendarIcon aria-hidden /><Text size="2" weight="medium">Plan · {clock(PLANS[1].start)}–{clock(PLANS[1].end)} · {PLANS[1].label}</Text></span>
                   <span className="info-line"><MobileIcon aria-hidden /><Text size="2">Started on iPhone · {when(990, now)}{overnight?.noProject ? ' · No project' : ''}</Text></span>
-                  <span className="info-line"><ExclamationTriangleIcon aria-hidden /><Text size="2" weight="medium">Your plan ended {when(PLAN_END_YESTERDAY, now)}</Text></span>
-                  <Flex align="center" gap="2" className="option-row">
-                    <Button size="2" color="amber" onClick={() => fixOvernight({ kind: 'plan' })}>Stop at 17:00</Button>
-                    <Badge size="1" variant="soft" className="option-tag" title={`From plan "${PLANS[1].label}"`}>From plan "{PLANS[1].label}"</Badge>
-                  </Flex>
+                  <span className="info-line"><ExclamationTriangleIcon aria-hidden /><Text size="2">Plan ended {when(PLAN_END_YESTERDAY, now)}, timer still running</Text></span>
+                  <IssueFix id="timer" fixes={fixes} noTags onApply={(id, fix) => { onApply(id, fix); setSheet(null) }} onUndo={onUndo} />
                   {overnight?.noProject && (
-                    <Flex align="center" gap="2" className="option-row">
-                      <Button size="2" color="amber" variant="soft" onClick={assign}>Assign to {CLIENT}</Button>
-                      <Badge size="1" variant="soft" className="option-tag" title={`From plan "${PLANS[1].label}"`}>From plan "{PLANS[1].label}"</Badge>
-                    </Flex>
+                    <Button size="2" color="amber" variant="soft" onClick={assign}>Assign to {CLIENT} (from plan)</Button>
                   )}
                 </div>
               )}

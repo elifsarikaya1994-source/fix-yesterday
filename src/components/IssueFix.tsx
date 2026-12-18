@@ -11,6 +11,7 @@ type Props = {
   fixes: Fixes
   onApply: (id: IssueId, fix: Fixes[IssueId]) => void
   onUndo: (id: IssueId) => void
+  noTags?: boolean // when the plan is already named above, as on the phone
 }
 
 export const ISSUE_COPY: Record<IssueId, { title: string; doneTitle: string; body: (now: number) => ReactNode }> = {
@@ -51,7 +52,7 @@ body: () => (
   },
 }
 
-export function IssueFix({ id, fixes, onApply, onUndo }: Props) {
+export function IssueFix({ id, fixes, onApply, onUndo, noTags }: Props) {
   const current = fixes[id]
   const [choice, setChoice] = useState<string>(id === 'timer' ? 'plan' : id === 'overlap' ? 'merge' : 'plan')
   const [endTime, setEndTime] = useState('17:00')
@@ -132,7 +133,7 @@ export function IssueFix({ id, fixes, onApply, onUndo }: Props) {
           <RadioGroup.Item key={o.value} value={o.value}>
             <Flex gap="2" align="center" className="option-row">
               <Text size="2" className="option-label">{o.label}</Text>
-              {o.suggested && <Badge size="1" variant="soft" className="option-tag" title={o.tag}>{o.tag}</Badge>}
+              {o.suggested && !noTags && <Badge size="1" variant="soft" className="option-tag" title={o.tag}>{o.tag}</Badge>}
             </Flex>
           </RadioGroup.Item>
         ))}
