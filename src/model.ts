@@ -17,6 +17,8 @@ export const PROJECT = 'Website redesign'
 export const PLANS: Plan[] = [
   { id: 'p1', start: 13 * 60, end: 15 * 60, label: `${CLIENT} · ${PROJECT}` },
   { id: 'p2', start: 15 * 60, end: 17 * 60, label: `${CLIENT} · ${PROJECT}` },
+  // Today (Fri): lets the phone offer "link to a plan in the next 5 hours"
+  { id: 'p3', start: 1440 + 10 * 60, end: 1440 + 12 * 60, label: `${CLIENT} · ${PROJECT}` },
 ]
 
 // "This morning": Fri 18 Dec, 09:12
@@ -82,9 +84,9 @@ export function deriveLogs(f: Fixes): Log[] {
   if (!f.timer) {
     logs.push({ id: 't', start: 990, end: null, source: 'iPhone' })
   } else if (f.timer.kind === 'plan') {
-    logs.push({ id: 't', start: 990, end: 1020, source: 'iPhone', note: 'Stopped on web' })
+    logs.push({ id: 't', start: 990, end: 1020, source: 'iPhone', note: 'Stopped' })
   } else if (f.timer.kind === 'custom') {
-    logs.push({ id: 't', start: 990, end: f.timer.end, source: 'iPhone', note: 'Stopped on web' })
+    logs.push({ id: 't', start: 990, end: f.timer.end, source: 'iPhone', note: 'Stopped' })
   }
 
   return logs.sort((a, b) => a.start - b.start)

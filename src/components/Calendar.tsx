@@ -108,9 +108,9 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo }: Props) 
             <div key={d} className={d === YESTERDAY ? 'day-col focus' : 'day-col'} style={{ height: y(DAY) }}>
               {HOURS.map((h) => <div key={h} className="hline" style={{ top: y(h) }} />)}
               <div className="plan-strip">
-                {d === YESTERDAY && PLANS.map((p) => (
+                {PLANS.filter((p) => Math.floor(p.start / DAY) === d - YESTERDAY).map((p) => (
                   <EntryPopover key={p.id} plan={p} {...pop}>
-                  <button className="block plan" style={{ top: y(p.start), height: y(p.end) - y(p.start) }} aria-label={`Planned ${clock(p.start)}–${clock(p.end)}, ${p.label}. Open details`}>
+                  <button className="block plan" style={{ top: y(p.start % DAY), height: y(p.end - p.start) }} aria-label={`Planned ${clock(p.start)}–${clock(p.end)}, ${p.label}. Open details`}>
                     <Text size="1" weight="medium">{compact ? 'Plan' : 'Planned'}</Text>{!compact && <Text size="1">{clock(p.start)}–{clock(p.end)}</Text>}
                   </button>
                   </EntryPopover>

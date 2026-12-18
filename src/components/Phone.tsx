@@ -1,16 +1,24 @@
-import { Badge, Box, Button, Callout, Card, Flex, Heading, Text } from '@radix-ui/themes'
+import { useState } from 'react'
+import { Badge, Box, Button, Callout, Flex, IconButton, SegmentedControl, Text } from '@radix-ui/themes'
 import {
   BarChartIcon,
   CalendarIcon,
+  CheckIcon,
+  ChevronDownIcon,
   ClockIcon,
+  Cross2Icon,
   DesktopIcon,
-  InfoCircledIcon,
+  ExclamationTriangleIcon,
+  GearIcon,
+  Link2Icon,
+  ListBulletIcon,
   MobileIcon,
-  PersonIcon,
+  PlayIcon,
+  PlusIcon,
   UpdateIcon,
 } from '@radix-ui/react-icons'
-import { CLIENT, PROJECT, allFixed, clock, deriveLogs, dur, duration, stopwatch, total, when } from '../model'
-import type { Fixes } from '../model'
+import { CLIENT, PLANS, PROJECT, allFixed, clock, deriveLogs, dur, duration, openCount, when } from '../model'
+import type { Fixes, IssueId } from '../model'
 import { Summary } from './Summary'
 
 type Props = {
@@ -21,19 +29,74 @@ type Props = {
   remind: boolean
   onRemind: (v: boolean) => void
   onSwitchToWeb: () => void
+  onApply: (id: IssueId, fix: Fixes[IssueId]) => void
 }
+
+// A timer started on the phone this morning
+type Fresh = { start: number; project: boolean; linked: string | null; created: boolean; dismissed: boolean }
+type Done = { start: number; end: number; project: boolean; linked: string | null }
 
 const TABS = [
   { label: 'Timer', icon: ClockIcon },
-  { label: 'Calendar', icon: CalendarIcon, active: true },
+  { label: 'Calendar', icon: CalendarIcon },
+  { label: 'Tasks', icon: ListBulletIcon },
   { label: 'Reports', icon: BarChartIcon },
-  { label: 'Profile', icon: PersonIcon },
 ]
+const PLAN_END_YESTERDAY = 17 * 60
+const LOOKAHEAD = 5 * 60
 
-export function Phone({ fixes, now, syncing, notice, remind, onRemind, onSwitchToWeb }: Props) {
+// "1m 54s", "16h 42m"
+function short(min: number, withSeconds = false) {
+  const s = Math.max(0, Math.floor(min * 60))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  if (h) return withSeconds ? `${h}h ${m}m ${s % 60}s` : `${h}h ${m}m`
+  return `${m}m ${s % 60}s`
+}
+
+const ProjectLine = ({ has }: { has: boolean }) =>
+  has ? (
+    <Text size="2" className="ph-project"><span className="ph-folder" aria-hidden />{PROJECT} <Text color="gray">· {CLIENT}</Text></Text>
+  ) : (
+    <Text size="2" color="gray"><span className="ph-folder none" aria-hidden />No project</Text>
+  )
+
+export function Phone({ fixes, now, syncing, notice, remind, onRemind, onSwitchToWeb, onApply }: Props) {
   const logs = deriveLogs(fixes)
-  const running = logs.find((l) => l.end === null)
+  const overnight = logs.find((l) => l.end === null)
   const done = allFixed(fixes)
+  const [sheet, setSheet] = useState<'overnight' | 'fresh' | null>(null)
+  const [fresh, setFresh] = useState<Fresh | null>(null)
+  const [today, setToday] = useState<Done[]>([])
+  const [confirmStop, setConfirmStop] = useState(false)
+  const [picker, setPicker] = useState(false)
+  const [billable, setBillable] = useState(true)
+
+  const upcoming = PLANS.find((p) => p.end > now && p.start <= now + LOOKAHEAD)
+  const yesterday = logs.filter((l) => l.end !== null).sort((a, b) => b.start - a.start)
+  const yesterdayTotal = logs.reduce((s, l) => s + Math.min(duration(l, now), (l.end ?? 1440) - l.start), 0)
+  const todayTotal = today.reduce((s, t) => s + t.end - t.start, 0) + (overnight ? now - 1440 : 0) + (fresh ? now - fresh.start : 0)
+
+  const startTimer = () => {
+    setFresh({ start: now, project: false, linked: null, created: false, dismissed: false })
+    setBillable(false)
+    setSheet('fresh')
+  }
+  const stopFresh = () => {
+    if (!fresh) return
+    setToday((t) => [{ start: fresh.start, end: now, project: fresh.project, linked: fresh.linked }, ...t])
+    setFresh(null)
+    setSheet(null)
+  }
+  const fixOvernight = (fix: Fixes['timer']) => {
+    onApply('timer', fix)
+    setConfirmStop(false)
+    setSheet(null)
+  }
+
+  const running = sheet === 'fresh' ? fresh : sheet === 'overnight' ? overnight : null
+  const runStart = sheet === 'fresh' ? fresh?.start ?? now : overnight?.start ?? now
+  const hasProject = sheet === 'overnight' ? true : !!fresh?.project
 
   return (
     <div className="phone" role="region" aria-label="Phone app">
@@ -46,58 +109,85 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onSwitchT
           </Flex>
         </Flex>
 
-        <div className="phone-body">
-          {running && (
-            <Card size="1" className="phone-timer">
-              <Flex direction="column" gap="1">
-                <Flex align="center" gap="2">
-                  <span className="dot" aria-hidden />
-                  <Text size="1" weight="medium">{CLIENT} · {PROJECT}</Text>
-                </Flex>
-                <Text size="1" color="gray">Running for</Text>
-                <Text size="6" weight="bold" className="mono">{stopwatch(now - running.start)}</Text>
-                <Flex align="center" gap="1"><MobileIcon width={12} aria-hidden /><Text size="1" color="gray">Started on this phone · {when(990, now)}</Text></Flex>
-              </Flex>
-            </Card>
-          )}
+        <div className="ph-head">
+          <Flex justify="between" align="end">
+            <Box>
+              <Text as="div" size="1" color="gray">My organization</Text>
+              <Flex align="center" gap="1"><Text size="5" weight="bold">Workspace</Text><ChevronDownIcon aria-hidden /></Flex>
+            </Box>
+            <Flex gap="3" className="ph-head-icons">
+              <PlusIcon width={20} height={20} aria-label="Add time log" />
+              <GearIcon width={20} height={20} aria-label="Settings" />
+            </Flex>
+          </Flex>
+          <SegmentedControl.Root value="list" size="1" className="ph-seg" aria-label="Timer view">
+            <SegmentedControl.Item value="list">List</SegmentedControl.Item>
+            <SegmentedControl.Item value="pomodoro">Pomodoro</SegmentedControl.Item>
+          </SegmentedControl.Root>
+        </div>
 
+        <div className="phone-body">
           {notice && (
-            <Callout.Root size="1" color="grass" mt="2" role="status">
+            <Callout.Root size="1" color="grass" mb="2" role="status">
               <Callout.Icon><DesktopIcon /></Callout.Icon>
               <Callout.Text size="1">Updated on the web: {notice}</Callout.Text>
             </Callout.Root>
           )}
-
-          {!done && running && !notice && (
-            <Callout.Root size="1" color="amber" mt="2">
-              <Callout.Icon><InfoCircledIcon /></Callout.Icon>
-              <Callout.Text size="1">This timer has run all night. Review yesterday on the web.</Callout.Text>
-              <Button size="1" variant="soft" color="amber" onClick={onSwitchToWeb}><DesktopIcon aria-hidden /> Switch to web</Button>
+          {overnight && !notice && (
+            <Callout.Root size="1" color="amber" mb="2">
+              <Callout.Icon><ExclamationTriangleIcon /></Callout.Icon>
+              <Callout.Text size="1">This timer has run all night.</Callout.Text>
+              <Flex gap="2" wrap="wrap">
+                <Button size="1" color="amber" onClick={() => setSheet('overnight')}>Review here</Button>
+                <Button size="1" variant="soft" color="amber" onClick={onSwitchToWeb}><DesktopIcon aria-hidden /> Fix yesterday on web</Button>
+              </Flex>
             </Callout.Root>
           )}
 
-          <Flex justify="between" align="baseline" mt="3" mb="1">
-            <Heading size="3">Yesterday · Thu 17 Dec</Heading>
-            <Text size="2" weight="bold" color={done ? undefined : 'amber'}>{dur(total(logs, now))}</Text>
-          </Flex>
+          {!overnight && !done && !notice && (
+            <Callout.Root size="1" color="amber" mb="2">
+              <Callout.Icon><ExclamationTriangleIcon /></Callout.Icon>
+              <Callout.Text size="1">{openCount(fixes) === 1 ? '1 thing' : `${openCount(fixes)} things`} in yesterday still need a look.</Callout.Text>
+              <Button size="1" variant="soft" color="amber" onClick={onSwitchToWeb}><DesktopIcon aria-hidden /> Fix on web</Button>
+            </Callout.Root>
+          )}
 
-          <Flex direction="column">
-            {logs.map((l) => (
-              <Flex key={l.id} justify="between" align="center" className="phone-row">
+          {(today.length > 0 || overnight || fresh) && (
+            <>
+              <Flex justify="between" className="ph-group"><Text weight="bold">Today</Text><Text weight="bold" size="2">{short(todayTotal)}</Text></Flex>
+              {today.map((t, i) => (
+                <div key={i} className="ph-card">
+                  <Box>
+                    <Text as="div" size="2" color="gray">+ Add description</Text>
+                    <ProjectLine has={t.project} />
+                    {t.linked && <Flex align="center" gap="1"><Link2Icon aria-hidden /><Text size="1" color="gray">Linked to plan {t.linked}</Text></Flex>}
+                  </Box>
+                  <Flex direction="column" align="end" justify="between"><Text size="2" weight="medium">{short(t.end - t.start)}</Text><PlayIcon aria-label="Continue" /></Flex>
+                </div>
+              ))}
+              {overnight && <Text as="p" size="1" color="gray" className="ph-carry">Includes the timer still running from yesterday.</Text>}
+            </>
+          )}
+
+          <Flex justify="between" className="ph-group"><Text weight="bold">Yesterday</Text><Text weight="bold" size="2" color={done ? undefined : 'amber'}>{dur(yesterdayTotal)}</Text></Flex>
+          {yesterday.map((l) => {
+            const overlapping = !fixes.overlap && (l.id === 'a' || l.id === 'b')
+            return (
+              <div key={l.id} className={overlapping ? 'ph-card issue' : 'ph-card'}>
                 <Box>
-                  <Text as="div" size="2" weight="medium">{CLIENT}</Text>
-                  <Flex align="center" gap="1" wrap="wrap">
+                  <Text as="div" size="2" color="gray">+ Add description</Text>
+                  <ProjectLine has />
+                  <Flex align="center" gap="1" wrap="wrap" mt="1">
                     {l.source === 'web' ? <DesktopIcon width={11} aria-hidden /> : <MobileIcon width={11} aria-hidden />}
-                    <Text size="1" color="gray">
-                      {clock(l.start)}–{l.end === null ? 'now' : clock(l.end)} · {l.source === 'web' ? 'Web' : 'iPhone'}
-                    </Text>
+                    <Text size="1" color="gray">{clock(l.start)}–{clock(l.end!)} · {l.source === 'web' ? 'Web' : 'iPhone'}</Text>
                     {l.note && <Badge size="1" color="grass" variant="soft">{l.note}</Badge>}
+                    {overlapping && <Badge size="1" color="amber"><ExclamationTriangleIcon aria-hidden /> Overlaps</Badge>}
                   </Flex>
                 </Box>
-                <Text size="2" weight="medium">{dur(duration(l, now))}</Text>
-              </Flex>
-            ))}
-          </Flex>
+                <Flex direction="column" align="end" justify="between"><Text size="2" weight="medium">{dur(duration(l, now))}</Text><PlayIcon aria-label="Continue" /></Flex>
+              </div>
+            )
+          })}
 
           {done && (
             <Box mt="3">
@@ -106,14 +196,139 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onSwitchT
           )}
         </div>
 
+        {/* Bottom timer bar, as in the phone app */}
+        {overnight || fresh ? (
+          <button className="ph-bar" onClick={() => setSheet(fresh ? 'fresh' : 'overnight')} aria-label="Open the running timer">
+            <span className="ph-handle" aria-hidden />
+            <Flex align="center" justify="between" gap="3">
+              <Box className="ph-bar-text">
+                <Flex align="baseline" gap="2"><Text size="5" weight="bold" className="mono">{short(now - (fresh ? fresh.start : overnight!.start))}</Text><Text size="2" color="gray">+ Add description</Text></Flex>
+                <ProjectLine has={fresh ? fresh.project : true} />
+              </Box>
+              <span className="stop-btn small" aria-hidden><span /></span>
+            </Flex>
+          </button>
+        ) : (
+          <div className="ph-bar">
+            <span className="ph-handle" aria-hidden />
+            <Flex align="center" gap="3">
+              <div className="ph-input">What are you working on?</div>
+              <IconButton size="4" radius="full" className="play-btn" aria-label="Start timer" onClick={startTimer}><PlayIcon width={22} height={22} /></IconButton>
+            </Flex>
+          </div>
+        )}
+
         <nav className="phone-tabs" aria-label="Phone tabs">
-          {TABS.map(({ label, icon: Icon, active }) => (
-            <div key={label} className={active ? 'tab active' : 'tab'} aria-current={active ? 'page' : undefined}>
+          {TABS.map(({ label, icon: Icon }, i) => (
+            <div key={label} className={i === 0 ? 'tab active' : 'tab'} aria-current={i === 0 ? 'page' : undefined}>
               <Icon aria-hidden />
-              <span>{label}</span>
+              <span>{i === 0 && (overnight || fresh) ? short(now - (fresh ? fresh.start : overnight!.start)) : label}</span>
             </div>
           ))}
         </nav>
+
+        {/* Edit time log sheet: the timer counts here while the person adds the project */}
+        {sheet && running && (
+          <div className="ph-sheet-wrap">
+            <div className="ph-sheet" role="dialog" aria-label="Edit time log">
+              <span className="ph-handle" aria-hidden />
+              <Flex align="center" justify="between">
+                <IconButton size="3" radius="full" variant="soft" color="gray" aria-label="Close" onClick={() => { setSheet(null); setConfirmStop(false); setPicker(false) }}><Cross2Icon /></IconButton>
+                <Text size="2" weight="bold" className="caps">Edit time log</Text>
+                <IconButton size="3" radius="full" aria-label="Save" onClick={() => { setSheet(null); setConfirmStop(false); setPicker(false) }}><CheckIcon /></IconButton>
+              </Flex>
+
+              <Text as="div" size="7" weight="bold" mt="2" className="mono">{short(now - runStart, true)}</Text>
+              <Text as="div" size="3" color="gray">What are you working on?</Text>
+
+              <Flex gap="2" wrap="wrap" mt="3">
+                {hasProject ? (
+                  <span className="chip"><span className="ph-folder" aria-hidden />{PROJECT} · {CLIENT}
+                    {sheet === 'fresh' && <button className="chip-x" aria-label="Remove project" onClick={() => setFresh((f) => f && { ...f, project: false, linked: null })}><Cross2Icon /></button>}
+                  </span>
+                ) : (
+                  <button className="chip outline" onClick={() => setPicker((v) => !v)}>+ Project or task</button>
+                )}
+                <span className="chip outline"># Add tags</span>
+                <button className={billable || sheet === 'overnight' ? 'chip' : 'chip outline'} onClick={() => setBillable((b) => !b)}>$ {billable || sheet === 'overnight' ? 'Billable' : 'Make billable'}</button>
+              </Flex>
+              {picker && !hasProject && (
+                <div className="ph-picker" role="listbox" aria-label="Projects">
+                  <button role="option" aria-selected={false} onClick={() => { setFresh((f) => f && { ...f, project: true }); setPicker(false) }}>
+                    <span className="ph-folder" aria-hidden />{PROJECT} <Text color="gray">· {CLIENT}</Text>
+                  </button>
+                </div>
+              )}
+
+              {/* Plan link: ask, never assign silently */}
+              {sheet === 'fresh' && fresh && (
+                <div className="ph-plan">
+                  {fresh.linked ? (
+                    <Flex align="center" justify="between" gap="2">
+                      <Flex align="center" gap="2"><Link2Icon aria-hidden /><Text size="2">Linked to plan {fresh.linked}</Text></Flex>
+                      <Button size="1" variant="ghost" onClick={() => setFresh({ ...fresh, linked: null })}>Unlink</Button>
+                    </Flex>
+                  ) : fresh.created ? (
+                    <Flex align="center" justify="between" gap="2">
+                      <Flex align="center" gap="2"><CalendarIcon aria-hidden /><Text size="2">Plan created from this timer · {when(fresh.start, now)}</Text></Flex>
+                      <Button size="1" variant="ghost" onClick={() => setFresh({ ...fresh, created: false })}>Undo</Button>
+                    </Flex>
+                  ) : upcoming && !fresh.dismissed ? (
+                    <Flex direction="column" gap="2">
+                      <span className="info-line"><CalendarIcon aria-hidden /><Text size="2">Plan · {clock(upcoming.start)}–{clock(upcoming.end)} · {upcoming.label}</Text></span>
+                      <Text size="2" weight="medium">Link this timer to it?</Text>
+                      <Flex gap="2">
+                        <Button size="2" onClick={() => setFresh({ ...fresh, linked: `${clock(upcoming.start)}–${clock(upcoming.end)}`, project: true })}><Link2Icon aria-hidden /> Link to plan</Button>
+                        <Button size="2" variant="soft" color="gray" onClick={() => setFresh({ ...fresh, dismissed: true })}>Not this one</Button>
+                      </Flex>
+                    </Flex>
+                  ) : (
+                    <Flex direction="column" gap="2">
+                      <Text size="2" color="gray">No plan in the next 5 hours.</Text>
+                      <Button size="2" variant="soft" onClick={() => setFresh({ ...fresh, created: true })}><PlusIcon aria-hidden /> Create a plan from this timer</Button>
+                    </Flex>
+                  )}
+                </div>
+              )}
+
+              {/* The overnight timer: its plan ended long ago */}
+              {sheet === 'overnight' && (
+                <div className="ph-plan warn">
+                  <span className="info-line"><MobileIcon aria-hidden /><Text size="2">Started on iPhone · {when(990, now)}</Text></span>
+                  <span className="info-line"><ExclamationTriangleIcon aria-hidden /><Text size="2" weight="medium">Your plan ended {when(PLAN_END_YESTERDAY, now)}</Text></span>
+                  <Flex align="center" gap="2" className="option-row">
+                    <Button size="2" color="amber" onClick={() => fixOvernight({ kind: 'plan' })}>Stop at 17:00</Button>
+                    <Badge size="1" variant="soft" className="option-tag" title={`From plan "${PLANS[1].label}"`}>From plan "{PLANS[1].label}"</Badge>
+                  </Flex>
+                </div>
+              )}
+
+              <Flex align="center" gap="2" mt="3"><ClockIcon aria-hidden /><Text size="2" weight="medium">Edit start time</Text></Flex>
+              <Flex align="center" gap="2" mt="1" className="ph-times">
+                <span className="chip outline">{when(runStart, now)}</span><Text>→</Text><Text size="2">now</Text>
+              </Flex>
+
+              <div className="ph-ring" aria-hidden>
+                <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" className="ring-bg" /><circle cx="50" cy="50" r="44" className="ring-fg" style={{ strokeDashoffset: 276 * (1 - (((now - runStart) % 60) / 60)) }} /></svg>
+                <span className="ring-time mono">{short(now - runStart, true)}</span>
+              </div>
+
+              {confirmStop && sheet === 'overnight' ? (
+                <Flex direction="column" gap="2" className="ph-confirm">
+                  <Text size="2">Stopping now logs {short(now - runStart)}. Your plan ended at 17:00.</Text>
+                  <Flex gap="2" justify="center">
+                    <Button size="2" color="amber" onClick={() => fixOvernight({ kind: 'plan' })}>Stop at 17:00</Button>
+                    <Button size="2" variant="soft" color="gray" onClick={() => fixOvernight({ kind: 'custom', end: now })}>Stop now</Button>
+                  </Flex>
+                </Flex>
+              ) : (
+                <Flex justify="center">
+                  <button className="stop-btn" aria-label="Stop timer" onClick={() => (sheet === 'fresh' ? stopFresh() : setConfirmStop(true))}><span /></button>
+                </Flex>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
