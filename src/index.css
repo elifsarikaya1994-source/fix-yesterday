@@ -341,3 +341,13 @@ button.chip:not(.outline) { background: var(--accent-3); color: var(--accent-12)
 .stop-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .ph-card.tappable { cursor: pointer; }
 .ph-card.tappable:focus-visible { outline: 2px solid var(--accent-8); outline-offset: 2px; }
+/* Goals and tasks under the review */
+.ws-panel { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--gray-5); }
+.ws-card { background: var(--color-panel-solid); border: 1px solid var(--gray-5); border-radius: var(--radius-4); padding: 12px 14px; }
+.ws-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 2px 8px; border: 1px solid var(--gray-5); border-radius: var(--radius-3); }
+.ws-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; border-radius: var(--radius-2); font-size: 11px; color: var(--gray-10); background: var(--gray-2); min-height: 38px; }
+.ws-day.before { opacity: 0.5; }
+.ws-day.done { background: var(--grass-3); color: var(--grass-11); }
+.ws-day.review { background: var(--amber-3); color: var(--amber-11); }
+.ws-day.today { background: var(--accent-3); color: var(--accent-11); font-weight: 500; }
+.ws-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-9); margin-top: 3px; }

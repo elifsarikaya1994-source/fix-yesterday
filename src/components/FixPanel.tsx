@@ -5,6 +5,7 @@ import { MAIN, SUGGESTED, activeIssues, allFixed, clock, colorOf, derivePlans, d
 import type { Fixes, IssueId } from '../model'
 import { IssueFix, ISSUE_COPY, issueTitle } from './IssueFix'
 import { Summary } from './Summary'
+import { Workspace } from './Workspace'
 
 type Props = {
   fixes: Fixes
@@ -123,6 +124,7 @@ export function FixPanel({ fixes, now, remind, onRemind, onApply, onUndo, onAppl
           </Button>
         </div>
       )}
+      <Workspace fixes={fixes} />
     </Flex>
   )
 }
