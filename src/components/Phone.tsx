@@ -18,8 +18,9 @@ import {
   UpdateIcon,
 } from '@radix-ui/react-icons'
 import { ProjectPicker } from './ProjectPicker'
-import { CLIENT, MAIN, PLANS, PROJECTS, projectLabel, allFixed, clock, deriveLogs, dur, duration, isOpen, openCount, when } from '../model'
-import type { Fixes, IssueId, Log } from '../model'
+import { ProjectChip } from './ProjectChip'
+import { CLIENT, PLANS, fixFor, logLabel, PROJECTS, projectLabel, allFixed, clock, deriveLogs, dur, duration, isOpen, openCount, when } from '../model'
+import type { Fixes, IssueId } from '../model'
 import { Summary } from './Summary'
 
 type Props = {
@@ -30,10 +31,11 @@ type Props = {
   remind: boolean
   onRemind: (v: boolean) => void
   onApply: (id: IssueId, fix: Fixes[IssueId]) => void
+  onUndo: (id: IssueId) => void
 }
 
 // A timer started on the phone this morning
-type Fresh = { start: number; project: string | null; linked: string | null; created: boolean; dismissed: boolean }
+type Fresh = { start: number; project: string | null; task?: string; linked: string | null; created: boolean; dismissed: boolean }
 type Done = { start: number; end: number; project: string | null; linked: string | null }
 
 const TABS = [
@@ -54,7 +56,6 @@ function short(min: number, withSeconds = false) {
   return `${m}m ${s % 60}s`
 }
 
-const logLabel = (l: Log) => (l.noProject ? null : l.otherProject ?? MAIN)
 
 const ProjectLine = ({ label }: { label: string | null }) => {
   const p = PROJECTS.find((x) => projectLabel(x) === label)
@@ -65,7 +66,7 @@ const ProjectLine = ({ label }: { label: string | null }) => {
   )
 }
 
-export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }: Props) {
+export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply, onUndo }: Props) {
   const logs = deriveLogs(fixes)
   const overnight = logs.find((l) => l.end === null)
   const done = allFixed(fixes)
@@ -106,7 +107,8 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }
   const runStart = sheet === 'fresh' ? fresh?.start ?? now : overnight?.start ?? now
   const hasProject = sheet === 'overnight' ? !overnight?.noProject : !!fresh?.project
   const assign = () => onApply('project', { kind: 'plan' })
-  const pickForTimer = (label: string) => onApply('project', label === MAIN ? { kind: 'plan' } : { kind: 'other', label })
+  const pickForTimer = (label: string, task?: string) => onApply('project', fixFor(label, task))
+  const currentTask = sheet === 'overnight' ? overnight?.task : fresh?.task
   const currentLabel = sheet === 'overnight' ? (overnight ? logLabel(overnight) : null) : fresh?.project ?? null
 
   return (
@@ -145,7 +147,7 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }
               <IconButton size="1" variant="ghost" color="grass" className="callout-x" aria-label="Close" onClick={() => close(notice)}><Cross2Icon /></IconButton>
             </Callout.Root>
           )}
-          {overnight && !notice && !isClosed('overnight') && (
+          {overnight && !isClosed('overnight') && (
             <Callout.Root size="1" color="amber" mb="2" className="ph-callout">
               <Callout.Icon><ExclamationTriangleIcon /></Callout.Icon>
               <Callout.Text size="1"><Text weight="bold">Timer still running</Text> · since {when(990, now)}</Callout.Text>
@@ -258,12 +260,11 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }
               <Text as="div" size="3" color="gray">What are you working on?</Text>
 
               <Flex gap="2" wrap="wrap" mt="3">
-                {hasProject ? (
-                  <span className="chip"><span className="ph-folder" aria-hidden />{currentLabel}
-                    {sheet === 'fresh' && <button className="chip-x" aria-label="Remove project" onClick={() => setFresh((f) => f && { ...f, project: null, linked: null })}><Cross2Icon /></button>}
-                  </span>
+                {currentLabel ? (
+                  <ProjectChip label={currentLabel} task={currentTask} onClick={() => setPicker((v) => !v)}
+                    onRemove={() => (sheet === 'fresh' ? setFresh((f) => f && { ...f, project: null, task: undefined, linked: null }) : onUndo('project'))} />
                 ) : (
-                  <button className="chip outline" onClick={() => setPicker((v) => !v)}>+ Project or task</button>
+                  <button className="chip dashed" onClick={() => setPicker((v) => !v)}>+ Project or task</button>
                 )}
                 <span className="chip outline"># Add tags</span>
                 {sheet === 'overnight' ? (
@@ -272,8 +273,8 @@ export function Phone({ fixes, now, syncing, notice, remind, onRemind, onApply }
                   <button className={billable ? 'chip' : 'chip outline'} onClick={() => setBillable((b) => !b)}>$ {billable ? 'Billable' : 'Make billable'}</button>
                 )}
               </Flex>
-              {picker && !hasProject && (
-                <ProjectPicker at={runStart} now={now} onPick={(label) => { if (sheet === 'overnight') pickForTimer(label); else setFresh((f) => f && { ...f, project: label }); setPicker(false) }} />
+              {picker && (
+                <ProjectPicker at={runStart} now={now} onPick={(label, task) => { if (sheet === 'overnight') pickForTimer(label, task); else setFresh((f) => f && { ...f, project: label, task }); setPicker(false) }} />
               )}
 
               {/* Plan link: ask, never assign silently */}

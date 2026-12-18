@@ -10,7 +10,8 @@ import {
   MobileIcon,
   PersonIcon,
 } from '@radix-ui/react-icons'
-import { CLIENT, PROJECT, clock, deriveLogs, dur, fullDate, when } from '../model'
+import { CLIENT, PROJECT, clock, deriveLogs, dur, fixFor, fullDate, logLabel, when } from '../model'
+import { ProjectField } from './ProjectChip'
 import type { Fixes, IssueId, Log, Plan } from '../model'
 import { ISSUE_COPY, IssueFix } from './IssueFix'
 
@@ -55,7 +56,7 @@ export function EntryPopover(p: Props) {
   return (
     <Popover.Root>
       <Popover.Trigger>{p.children}</Popover.Trigger>
-      <Popover.Content width="380px" className="entry-pop">
+      <Popover.Content width="380px" className="entry-pop" side="right" align="start" collisionPadding={12}>
         <Flex direction="column" gap="3">
           <Flex justify="between" align="center">
             <Flex align="center" gap="2">
@@ -70,7 +71,12 @@ export function EntryPopover(p: Props) {
           <Text size="4" color={isPlan ? undefined : 'gray'}>{isPlan ? PROJECT : 'No description'}</Text>
 
           <Flex gap="2" wrap="wrap">
-            {!isPlan && p.log!.otherProject ? (
+            {!isPlan && p.log!.id === 't' ? (
+              <>
+                <ProjectField label={logLabel(p.log!)} task={p.log!.task} at={990} now={p.now} onPick={(l, t) => p.onApply('project', fixFor(l, t))} onRemove={() => p.onUndo('project')} />
+                {!noProject && <Chip>$ Billable</Chip>}
+              </>
+            ) : !isPlan && p.log!.otherProject ? (
               <Chip icon={<LayersIcon aria-hidden />}>{p.log!.otherProject}</Chip>
             ) : noProject ? (
               <span className="chip warn"><LayersIcon aria-hidden />No project</span>

@@ -9,6 +9,7 @@ export type Log = {
   note?: string
   noProject?: boolean // no project picked yet
   otherProject?: string // picked a project other than the planned one
+  task?: string
 }
 
 export type Plan = { id: string; start: number; end: number; label: string }
@@ -17,9 +18,9 @@ export const CLIENT = 'Client A'
 export const PROJECT = 'Website redesign'
 
 // Same order everywhere, as in the phone app: project, then client
-export type Project = { name: string; client: string | null; color: string }
+export type Project = { name: string; client: string | null; color: string; tasks?: string[] }
 export const PROJECTS: Project[] = [
-  { name: PROJECT, client: CLIENT, color: 'var(--accent-10)' },
+  { name: PROJECT, client: CLIENT, color: 'var(--accent-10)', tasks: ['Wireframes', 'Homepage build'] },
   { name: 'Landing page', client: 'Client B', color: 'var(--teal-10)' },
   { name: 'Admin', client: null, color: 'var(--gray-10)' },
 ]
@@ -57,7 +58,10 @@ export function fullDate(m: number) {
 
 export type TimerFix = { kind: 'plan' } | { kind: 'custom'; end: number } | { kind: 'delete' }
 export type OverlapFix = { kind: 'merge' } | { kind: 'trim' } | { kind: 'keep' }
-export type ProjectFix = { kind: 'plan' } | { kind: 'other'; label: string } | { kind: 'none' }
+export type ProjectFix = { kind: 'plan'; task?: string } | { kind: 'other'; label: string; task?: string } | { kind: 'none' }
+// What the picker returns, as a fix: the plan's project, or another one
+export const fixFor = (label: string, task?: string): ProjectFix =>
+  label === MAIN ? { kind: 'plan', task } : { kind: 'other', label, task }
 export type GapFix = { kind: 'plan' } | { kind: 'custom'; start: number; end: number } | { kind: 'empty' }
 
 export type Fixes = {
@@ -108,9 +112,12 @@ export function deriveLogs(f: Fixes): Log[] {
   const t = logs.find((l) => l.id === 't')
   if (t && f.project?.kind === 'other') t.otherProject = f.project.label
   else if (t && f.project?.kind !== 'plan') t.noProject = true
+  if (t && f.project && f.project.kind !== 'none') t.task = f.project.task
 
   return logs.sort((a, b) => a.start - b.start)
 }
+
+export const logLabel = (l: Log) => (l.noProject ? null : l.otherProject ?? MAIN)
 
 export const duration = (l: Log, now: number) => (l.end ?? now) - l.start
 
@@ -164,8 +171,9 @@ export function describeFix(id: IssueId, f: Fixes): string {
   if (id === 'project') {
     const p = f.project
     if (!p) return ''
-    if (p.kind === 'other') return `Assigned to ${p.label}`
-    return p.kind === 'plan' ? `Assigned to ${MAIN}` : 'Left without a project'
+    if (p.kind === 'none') return 'Left without a project'
+    const label = p.kind === 'other' ? p.label : MAIN
+    return `Assigned to ${label}${p.task ? ` · ${p.task}` : ''}`
   }
   if (id === 'timer') {
     const t = f.timer

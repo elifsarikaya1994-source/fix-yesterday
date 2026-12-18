@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Badge, Button, Flex, RadioGroup, Select, Text, TextField } from '@radix-ui/themes'
 import { CalendarIcon, CheckCircledIcon, DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
 import { ProjectPicker } from './ProjectPicker'
-import { CLIENT, MAIN, NOW, PLANS, dayLabel, describeFix, parseClock, when } from '../model'
+import { CLIENT, NOW, PLANS, dayLabel, fixFor, describeFix, parseClock, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 
 type Props = {
@@ -164,7 +164,7 @@ export function IssueFix({ id, fixes, onApply, onUndo }: Props) {
         <Text size="1" color="gray">The log that started {when(990)} is removed on every device.</Text>
       )}
       {id === 'project' && choice === 'pick' && (
-        <ProjectPicker at={990} now={NOW} onPick={(label) => onApply('project', label === MAIN ? { kind: 'plan' } : { kind: 'other', label })} />
+        <ProjectPicker at={990} now={NOW} onPick={(label, task) => onApply('project', fixFor(label, task))} />
       )}
       {id === 'project' && choice === 'none' && (
         <Text size="1" color="gray">It won't count toward any client's bill.</Text>

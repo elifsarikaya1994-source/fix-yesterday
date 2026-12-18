@@ -14,7 +14,8 @@ import {
   MobileIcon,
   UpdateIcon,
 } from '@radix-ui/react-icons'
-import { CLIENT, PROJECT, activeIssues, describeFix, openCount, stopwatch, when } from '../model'
+import { ProjectField } from './ProjectChip'
+import { deriveLogs, fixFor, logLabel, activeIssues, describeFix, openCount, stopwatch, when } from '../model'
 import type { Fixes, IssueId } from '../model'
 import { Calendar } from './Calendar'
 import { FixPanel } from './FixPanel'
@@ -55,6 +56,7 @@ export function WebApp(p: Props) {
   const [collapsed, setCollapsed] = useState(() => window.innerWidth <= 1280)
   const days = daysFor(range, anchor)
   const open = openCount(p.fixes)
+const tlog = deriveLogs(p.fixes).find((l) => l.id === 't')
 const [lastFix, setLastFix] = useState<IssueId[]>([])
 const [reviewOpen, setReviewOpen] = useState(false)
 const [closed, setClosed] = useState(false)
@@ -93,7 +95,7 @@ const issue = { fixes: p.fixes, now: p.now, onApply: apply, onUndo: undo }
           {running ? (
             <Flex align="center" gap="3" wrap="wrap" className="timerbar-inner running">
               <span className="dot" aria-hidden />
-              {p.fixes.project?.kind === 'plan' ? <Text size="2" weight="medium">{PROJECT} · {CLIENT}</Text> : <Text size="2" weight="medium" color="gray">No project</Text>}
+              {tlog && <ProjectField label={logLabel(tlog)} task={tlog.task} at={990} now={p.now} onPick={(l, t) => apply('project', fixFor(l, t))} onRemove={() => undo('project')} />}
               <Flex align="center" gap="1">
   <MobileIcon aria-hidden /> <Text size="2" color="gray">Started on iPhone · {when(990, p.now)}</Text>
 </Flex>

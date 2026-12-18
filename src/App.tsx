@@ -13,7 +13,7 @@ function changes(before: Fixes, after: Fixes) {
   const out: string[] = []
   for (const id of ISSUE_ORDER) {
     if (before[id] === after[id]) continue
-    if (after[id] === null) out.push(`undid "${describeFix(id, before)}"`)
+    if (after[id] === null) out.push(`Undid "${describeFix(id, before)}"`)
     else out.push(describeFix(id, after))
   }
   return out.join(' · ')
@@ -128,6 +128,12 @@ export default function App() {
             notice={notice}
             remind={remind}
             onRemind={setRemind}
+            onUndo={(id) => {
+              const next = { ...fixes, [id]: null }
+              phoneRef.current = next
+              setPhoneFixes(next)
+              setFixes(next)
+            }}
             onApply={(id, fix) => {
               // Made on the phone: shows there at once, nothing to sync back
               const next = { ...fixes, [id]: fix }
