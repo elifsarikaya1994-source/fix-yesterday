@@ -57,17 +57,21 @@ export function WebApp(p: Props) {
   const open = openCount(p.fixes)
 const [lastFix, setLastFix] = useState<IssueId[]>([])
 const [reviewOpen, setReviewOpen] = useState(false)
+const [closed, setClosed] = useState(false)
 const apply = (id: IssueId, fix: Fixes[IssueId]) => {
   p.onApply(id, fix)
+setClosed(false)
   setLastFix([id])
   setReviewOpen(false)
 }
 const undo = (id: IssueId) => {
   p.onUndo(id)
+setClosed(false)
   setLastFix((l) => l.filter((x) => x !== id))
 }
 const applyAll = () => {
   setLastFix(ISSUE_ORDER.filter((k) => p.fixes[k] === null))
+setClosed(false)
   p.onApplyAll()
 }
 const undoLast = () => {

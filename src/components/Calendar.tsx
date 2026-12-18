@@ -7,8 +7,6 @@ import { DAY, YESTERDAY, dayNum, dayTotal, piecesOn, relative, weekday } from '.
 import type { Piece } from '../week'
 import { IssuePopover } from './IssuePopover'
 
-const PX = 1
-const y = (m: number) => m * PX
 const HOURS = Array.from({ length: 25 }, (_, i) => i * 60)
 
 type Props = {
@@ -33,12 +31,15 @@ function lanes(pieces: Piece[]) {
 }
 
 export function Calendar({ fixes, now, days, compact, onApply, onUndo }: Props) {
+  // The week view uses a tighter vertical scale so more of the day fits.
+  const px = compact ? 0.6 : 1
+  const y = (m: number) => m * px
   const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let sc = scroller.current?.parentElement ?? null
     while (sc && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement
     if (sc) sc.scrollTop = y(11 * 60)
-  }, [])
+  }, [compact])
 
   const cols = { gridTemplateColumns: `44px repeat(${days.length}, minmax(0, 1fr))` }
   const pop = { fixes, now, onApply, onUndo }
@@ -106,7 +107,7 @@ export function Calendar({ fixes, now, days, compact, onApply, onUndo }: Props) 
               <div className="plan-strip">
                 {d === YESTERDAY && PLANS.map((p) => (
                   <div key={p.id} className="block plan" style={{ top: y(p.start), height: y(p.end) - y(p.start) }} title={`Planned ${clock(p.start)}–${clock(p.end)} · ${p.label}`}>
-                    {!compact && <><Text size="1" weight="medium">Planned</Text><Text size="1">{clock(p.start)}–{clock(p.end)}</Text></>}
+                    <Text size="1" weight="medium">{compact ? 'Plan' : 'Planned'}</Text>{!compact && <Text size="1">{clock(p.start)}–{clock(p.end)}</Text>}
                   </div>
                 ))}
               </div>

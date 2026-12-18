@@ -76,7 +76,7 @@ body { background: var(--gray-2); overflow: hidden; }
 @media (max-width: 1100px) { .seg-label { display: none; } }
 
 .week { --plan-w: 34%; }
-.week.compact { --plan-w: 10px; }
+.week.compact { --plan-w: calc(50% - 4px); }
 .week-head { position: sticky; top: 0; z-index: 6; display: grid; column-gap: 4px; background: var(--gray-2); padding: 12px 0 8px; border-bottom: 1px solid var(--gray-5); }
 .day-head { padding: 4px 6px; border-radius: var(--radius-2); min-width: 0; }
 .day-head.focus { background: var(--accent-3); }
