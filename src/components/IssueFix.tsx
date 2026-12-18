@@ -146,8 +146,9 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel }: Props) {
         <Wheel value={wheelEnd} min={991} max={NOW} now={NOW} onChange={(v) => { setWheelEnd(v); setError('') }} />
       )}
       {id === 'timer' && choice === 'custom' && !wheel && (
-        <Flex align="center" gap="2" wrap="wrap">
-          <Text as="label" size="2" htmlFor="timer-end">Stopped</Text>
+        <Flex direction="column" gap="1">
+          <Text as="label" size="2" weight="medium" htmlFor="timer-end">Stop at</Text>
+          <Flex align="center" gap="2" wrap="nowrap" className="stop-row">
 <Select.Root size="2" value={endDay} onValueChange={(v) => { setEndDay(v); setError('') }}>
   <Select.Trigger aria-label="Day" />
   <Select.Content position="popper">
@@ -156,6 +157,7 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel }: Props) {
 </Select.Root>
 <TextField.Root id="timer-end" type="time" size="2" value={endTime}
   onChange={(e) => { setEndTime(e.target.value); setError('') }} />
+          </Flex>
         </Flex>
       )}
       {id === 'gap' && choice === 'custom' && (
