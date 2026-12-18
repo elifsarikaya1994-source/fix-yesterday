@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Badge, Button, Flex, RadioGroup, Select, Text, TextField, Tooltip } from '@radix-ui/themes'
-import { CalendarIcon, CheckCircledIcon, DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
+import { CalendarIcon, CheckCircledIcon, ClockIcon, DesktopIcon, MobileIcon, ResetIcon } from '@radix-ui/react-icons'
 import { ProjectPicker } from './ProjectPicker'
 import { Wheel } from './Wheel'
 import { CLIENT, NOW, PLANS, PROJECT, dayOption, fixFor, describeFix, parseClock, when } from '../model'
@@ -156,7 +156,11 @@ export function IssueFix({ id, fixes, onApply, onUndo, noTags, wheel }: Props) {
   </Select.Content>
 </Select.Root>
 <TextField.Root id="timer-end" type="time" size="2" value={endTime}
-  onChange={(e) => { setEndTime(e.target.value); setError('') }} />
+  onChange={(e) => { setEndTime(e.target.value); setError('') }}>
+  <TextField.Slot side="right">
+    <ClockIcon className="time-icon" aria-hidden onClick={() => { const el = document.getElementById('timer-end') as HTMLInputElement | null; try { el?.showPicker() } catch { el?.focus() } }} />
+  </TextField.Slot>
+</TextField.Root>
           </Flex>
         </Flex>
       )}

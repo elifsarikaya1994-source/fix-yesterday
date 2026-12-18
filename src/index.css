@@ -294,3 +294,6 @@ button.chip:not(.outline) { background: var(--accent-3); color: var(--accent-12)
 .wheel-col { scroll-padding-top: 68px; }
 .stop-row > .rt-SelectTrigger { flex: 1 1 auto; min-width: 0; } .stop-row > .rt-TextFieldRoot { flex: 0 0 auto; width: 104px; }
 .option-label { white-space: normal; }
+.stop-row > .rt-TextFieldRoot { width: 120px; }
+.stop-row input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+.time-icon { cursor: pointer; color: var(--gray-11); }
